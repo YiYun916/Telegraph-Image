@@ -7,6 +7,7 @@ import {
     putMetadata,
 } from "../utils/metadata.js";
 import { unavailableResponse } from "../utils/unavailable-page.js";
+import { sharePageResponse } from "../utils/share-page.js";
 import { isShortUrlsEnabled, looksLikeShortId, resolveShortId } from "../utils/shortlink.js";
 import { getServingProvider } from "../storage/index.js";
 import { getModerationProvider } from "../moderation/index.js";
@@ -62,9 +63,15 @@ export async function onRequest(context) {
         return withFileHeaders(response, fileId);
     }
 
+    const wantsPage = wantsSharePage(request, url);
+    const wantsDownload = url.searchParams.has('download');
+
     // Check if KV storage is available
     if (!env.img_url) {
         console.log("KV storage not available, returning image directly");
+        if (wantsPage) {
+            return sharePageResponse(request, env, url, fileId, metadata || { fileName: fileId, fileSize: 0 });
+        }
         return withFileHeaders(response, fileId);  // Directly return image response, terminate execution
     }
 
@@ -74,7 +81,7 @@ export async function onRequest(context) {
 
     // Handle based on ListType and Label
     if (isWhitelisted(metadata)) {
-        return withFileHeaders(response, fileId);
+        return deliverFile(response, request, env, url, fileId, metadata, wantsPage, wantsDownload);
     } else if (isBlocked(metadata)) {
         return unavailableResponse(request, env, url, 404);
     }
@@ -95,7 +102,47 @@ export async function onRequest(context) {
     // Adult content cases are already handled above and will not reach this point
     await putMetadata(env, fileId, metadata);
 
-    // Return file content
+    // Return share page (browser navigation), download, or raw file bytes
+    return deliverFile(response, request, env, url, fileId, metadata, wantsPage, wantsDownload);
+}
+
+// Normal browser navigation gets the share page; image/video embeds, fetches,
+// curl and explicit ?raw=1 keep receiving raw file bytes.
+function wantsSharePage(request, url) {
+    if (request.method !== 'GET' && request.method !== 'HEAD') {
+        return false;
+    }
+    if (url.searchParams.has('raw') || url.searchParams.has('download')) {
+        return false;
+    }
+    if (url.searchParams.get('share') === '1') {
+        return true;
+    }
+
+    const dest = request.headers.get('Sec-Fetch-Dest');
+    if (dest) {
+        return dest === 'document';
+    }
+
+    const mode = request.headers.get('Sec-Fetch-Mode');
+    if (mode) {
+        return mode === 'navigate';
+    }
+
+    const accept = request.headers.get('Accept') || '';
+    return accept.includes('text/html') || accept.includes('application/xhtml+xml');
+}
+
+function deliverFile(response, request, env, url, fileId, metadata, wantsPage, wantsDownload) {
+    if (wantsPage) {
+        return sharePageResponse(request, env, url, fileId, metadata);
+    }
+    if (wantsDownload) {
+        return withFileHeaders(response, fileId, {
+            attachment: true,
+            downloadName: metadata.fileName || fileId,
+        });
+    }
     return withFileHeaders(response, fileId);
 }
 
@@ -176,13 +223,13 @@ async function moderateFile(env, url, fileId, metadata, response) {
     return { blocked: isBlocked(metadata) };
 }
 
-function withFileHeaders(response, filename) {
+function withFileHeaders(response, filename, options = {}) {
     const upstreamType = response.headers.get('Content-Type') || '';
     const correctedType = isUsableContentType(upstreamType) ? null : contentTypeFromFilename(filename);
     const effectiveType = correctedType || upstreamType;
     const inline = isPreviewableContent(effectiveType) || isPreviewableFilename(filename);
 
-    if (!correctedType && !inline) {
+    if (!correctedType && !inline && !options.attachment) {
         return response;
     }
 
@@ -190,7 +237,10 @@ function withFileHeaders(response, filename) {
     if (correctedType) {
         headers.set('Content-Type', correctedType);
     }
-    if (inline) {
+    headers.delete('Content-Disposition');
+    if (options.attachment) {
+        headers.set('Content-Disposition', buildContentDisposition('attachment', options.downloadName || filename));
+    } else if (inline) {
         headers.set('Content-Disposition', `inline; filename="${escapeFilename(filename)}"`);
     }
 
@@ -199,6 +249,17 @@ function withFileHeaders(response, filename) {
         statusText: response.statusText,
         headers,
     });
+}
+
+function escapeFilename(filename) {
+    return String(filename).replace(/["\\]/g, '_');
+}
+
+function buildContentDisposition(type, filename) {
+    const clean = String(filename || 'file').replace(/[\r\n]/g, ' ').replace(/["\\]/g, '_');
+    const asciiFallback = clean.replace(/[^\x20-\x7E]/g, '_') || 'file';
+    const encoded = encodeURIComponent(clean).replace(/['()*]/g, ch => '%' + ch.charCodeAt(0).toString(16).toUpperCase());
+    return `${type}; filename="${asciiFallback}"; filename*=UTF-8''${encoded}`;
 }
 
 function isUsableContentType(contentType) {
@@ -246,8 +307,4 @@ function isPreviewableContent(contentType) {
 
 function isPreviewableFilename(filename) {
     return /\.(?:avif|bmp|gif|ico|jpe?g|png|svg|webp|apng|mp4|m4v|mov|webm|ogv|mp3|m4a|ogg|oga|wav|flac|aac|pdf)$/i.test(String(filename));
-}
-
-function escapeFilename(filename) {
-    return String(filename).replace(/["\\]/g, '_');
 }

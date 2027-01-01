@@ -1,360 +1,1004 @@
 <!DOCTYPE html>
-<html>
-
+<html lang="zh-CN">
 <head>
-  <meta charset="UTF-8">
-  <!-- import CSS -->
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/element-ui@2.15.3/lib/theme-chalk/index.css"
-    integrity="sha256-ghr1zmXTODLKl1HULQd6fq1MIe7m3FJiNTOCT8sddLM=" crossorigin="anonymous">
-  <style>
-    .el-image__inner.el-image__inner {
-      width: 100%;
-      height: 90px;
-    }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>图床管理后台 · Telegraph-Image</title>
+<link rel="icon" type="image/x-icon" href="/favicon.ico">
+<style>
+:root {
+  --ink: #0f172a;
+  --body: #475569;
+  --muted: #94a3b8;
+  --line: #e6ebf2;
+  --surface: #ffffff;
+  --canvas: #f4f7fb;
+  --accent: #4f46e5;
+  --accent-2: #0ea5e9;
+  --green: #10b981;
+  --red: #ef4444;
+  --amber: #f59e0b;
+  --shadow-sm: 0 1px 2px rgba(15, 23, 42, .04);
+  --shadow-md: 0 12px 32px -16px rgba(15, 23, 42, .18);
+  --shadow-lg: 0 30px 70px -30px rgba(15, 23, 42, .32);
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { min-height: 100%; }
+body {
+  margin: 0; min-height: 100vh; color: var(--body);
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", "PingFang SC",
+    "HarmonyOS Sans SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  background: var(--canvas);
+  -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale;
+}
+body::before {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(900px 480px at 4% -8%, #e0e7ff 0%, transparent 60%),
+    radial-gradient(760px 420px at 100% 0%, #dbeafe 0%, transparent 58%),
+    linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%);
+}
+button, input { font-family: inherit; }
+button { cursor: pointer; }
+a { color: inherit; }
 
-    .el-image {
-      text-align: center;
-    }
+/* ---------- top bar ---------- */
+.topbar {
+  position: sticky; top: 0; z-index: 30;
+  border-bottom: 1px solid rgba(226, 232, 240, .75);
+  background: rgba(255, 255, 255, .76);
+  -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px);
+}
+.topbar-inner {
+  max-width: 1280px; margin: 0 auto; padding: 12px 24px;
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+}
+.brand { display: flex; align-items: center; gap: 12px; min-width: 0; text-decoration: none; }
+.brand-mark {
+  width: 40px; height: 40px; flex: none; border-radius: 12px; color: #fff;
+  background: linear-gradient(135deg, #6366f1 0%, #3b82f6 55%, #0ea5e9 100%);
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 12px 22px -12px rgba(79, 70, 229, .75);
+}
+.brand-mark svg { width: 21px; height: 21px; }
+.brand-copy { min-width: 0; }
+.brand-copy strong { display: block; color: var(--ink); font-size: 15px; font-weight: 800; letter-spacing: -.01em; white-space: nowrap; }
+.brand-copy span { display: block; margin-top: 1px; color: var(--muted); font-size: 10.5px; font-weight: 600; letter-spacing: .04em; }
+.top-actions { display: flex; align-items: center; gap: 8px; flex: none; }
+.top-btn, .icon-btn {
+  height: 36px; border-radius: 10px; border: 1px solid var(--line); background: #fff;
+  color: #334155; font-size: 12px; font-weight: 700; text-decoration: none;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 0 12px;
+  box-shadow: var(--shadow-sm); transition: border-color .15s, color .15s, background .15s, transform .15s;
+}
+.top-btn:hover, .icon-btn:hover { border-color: #c7d2fe; color: #4338ca; background: #f8faff; transform: translateY(-1px); }
+.icon-btn { width: 36px; padding: 0; }
+.icon-btn svg, .top-btn svg { width: 15px; height: 15px; }
+.top-btn.danger:hover { border-color: #fecaca; color: #dc2626; background: #fff5f5; }
 
-    .el-button+.el-button {
-      margin: 0;
-    }
-  </style>
-  <script src="https://js.sentry-cdn.com/219f636ac7bde5edab2c3e16885cb535.min.js" crossorigin="anonymous"></script>
+/* ---------- layout ---------- */
+.wrap { max-width: 1280px; margin: 0 auto; padding: 30px 24px 56px; }
+.page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 22px; }
+.page-head h1 { margin: 0; color: var(--ink); font-size: 28px; font-weight: 800; letter-spacing: -.03em; }
+.page-head p { margin: 6px 0 0; font-size: 13px; color: #64748b; }
+.page-actions { display: flex; gap: 8px; }
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  height: 38px; padding: 0 15px; border-radius: 11px; border: 1px solid transparent;
+  font-size: 12.5px; font-weight: 700; transition: transform .15s, box-shadow .15s, background .15s, border-color .15s, color .15s;
+}
+.btn svg { width: 14px; height: 14px; }
+.btn-primary { background: linear-gradient(135deg, #4f46e5, #2563eb); color: #fff; box-shadow: 0 12px 22px -12px rgba(37, 99, 235, .65); }
+.btn-primary:hover { transform: translateY(-1px); box-shadow: 0 16px 26px -12px rgba(37, 99, 235, .7); }
+.btn-ghost { background: #fff; border-color: var(--line); color: #334155; box-shadow: var(--shadow-sm); }
+.btn-ghost:hover { border-color: #c7d2fe; color: #4338ca; background: #f8faff; }
+.btn-danger { background: #fff; border-color: #fecaca; color: #dc2626; }
+.btn-danger:hover { background: #fef2f2; border-color: #fca5a5; }
+.btn:disabled { opacity: .55; cursor: not-allowed; transform: none; }
+
+/* ---------- stats ---------- */
+.stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 20px; }
+.stat-card {
+  display: flex; align-items: center; gap: 13px; padding: 16px 17px;
+  background: rgba(255, 255, 255, .9); border: 1px solid rgba(255, 255, 255, .95);
+  border-radius: 18px; box-shadow: var(--shadow-md);
+}
+.stat-icon {
+  width: 42px; height: 42px; flex: none; border-radius: 12px; display: flex; align-items: center; justify-content: center;
+}
+.stat-icon svg { width: 20px; height: 20px; }
+.stat-icon.indigo { color: #4f46e5; background: #eef2ff; }
+.stat-icon.emerald { color: #059669; background: #ecfdf5; }
+.stat-icon.rose { color: #e11d48; background: #fff1f2; }
+.stat-icon.sky { color: #0284c7; background: #f0f9ff; }
+.stat-card .label { display: block; color: #64748b; font-size: 11.5px; font-weight: 600; }
+.stat-card .value { display: block; margin-top: 2px; color: var(--ink); font-size: 21px; font-weight: 800; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+
+/* ---------- main panel ---------- */
+.panel {
+  background: rgba(255, 255, 255, .94); border: 1px solid rgba(255, 255, 255, .95);
+  border-radius: 22px; box-shadow: var(--shadow-lg); overflow: hidden;
+}
+.toolbar {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  padding: 16px 18px; border-bottom: 1px solid var(--line);
+}
+.search-box { position: relative; flex: 1; min-width: 200px; max-width: 360px; }
+.search-box svg {
+  position: absolute; left: 12px; top: 50%; width: 15px; height: 15px; transform: translateY(-50%); color: #94a3b8; pointer-events: none;
+}
+.search-box input {
+  width: 100%; height: 38px; padding: 0 12px 0 35px; border: 1px solid var(--line); border-radius: 11px;
+  background: #f8fafc; color: var(--ink); font-size: 13px; outline: none;
+  transition: border-color .15s, box-shadow .15s, background .15s;
+}
+.search-box input::placeholder { color: #94a3b8; }
+.search-box input:focus { background: #fff; border-color: #a5b4fc; box-shadow: 0 0 0 3px rgba(99, 102, 241, .12); }
+.filters { display: inline-flex; gap: 2px; padding: 3px; border-radius: 11px; background: #eef2f7; }
+.filters button {
+  border: 0; background: transparent; border-radius: 8px; padding: 6px 12px;
+  color: #64748b; font-size: 11.5px; font-weight: 700; transition: background .15s, color .15s, box-shadow .15s;
+}
+.filters button:hover { color: var(--ink); }
+.filters button.active { background: #fff; color: var(--accent); box-shadow: 0 1px 3px rgba(15, 23, 42, .1); }
+.toolbar-spacer { flex: 1; }
+.bulk-bar {
+  display: none; align-items: center; gap: 8px; padding: 10px 18px;
+  background: #f5f3ff; border-bottom: 1px solid #ede9fe; flex-wrap: wrap;
+}
+.bulk-bar.show { display: flex; }
+.bulk-bar .bulk-count { color: #4338ca; font-size: 12px; font-weight: 700; margin-right: 4px; }
+.bulk-bar .btn { height: 32px; padding: 0 11px; font-size: 11.5px; border-radius: 9px; }
+
+/* ---------- list rows ---------- */
+.list { padding: 8px 10px; }
+.row {
+  display: flex; align-items: center; gap: 12px; padding: 10px;
+  border-radius: 14px; border: 1px solid transparent; transition: background .15s, border-color .15s;
+}
+.row:hover { background: #f8fafc; border-color: #edf1f7; }
+.row.selected { background: #f5f3ff; border-color: #ddd6fe; }
+.check {
+  width: 17px; height: 17px; flex: none; accent-color: var(--accent); cursor: pointer;
+}
+.thumb {
+  position: relative; width: 56px; height: 56px; flex: none; border-radius: 13px; overflow: hidden;
+  background: #eef2ff; display: flex; align-items: center; justify-content: center; cursor: zoom-in;
+  box-shadow: inset 0 0 0 1px rgba(148, 163, 184, .18);
+}
+.thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.thumb.video { background: linear-gradient(135deg, #e0f2fe, #dbeafe); color: #0284c7; }
+.thumb.file { background: linear-gradient(135deg, #f1f5f9, #e2e8f0); color: #64748b; }
+.thumb svg { width: 22px; height: 22px; }
+.thumb.fallback::after {
+  content: ""; position: absolute; inset: 0;
+  background: #eef2ff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236366f1' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3.5' y='4.5' width='17' height='15' rx='2.5'/%3E%3Ccircle cx='8.5' cy='9.5' r='1.4'/%3E%3Cpath d='M4.5 16l4.2-3.8a1.4 1.4 0 0 1 1.9 0l2.8 2.6 1.5-1.3a1.4 1.4 0 0 1 1.9 0l2.7 2.5'/%3E%3C/svg%3E") center/24px no-repeat;
+}
+.row-main { flex: 1; min-width: 0; }
+.row-title {
+  display: flex; align-items: center; gap: 7px; min-width: 0;
+  color: var(--ink); font-size: 13px; font-weight: 700;
+}
+.row-title .name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row-id {
+  margin-top: 3px; color: #94a3b8; font-size: 11px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%;
+}
+.row-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+.pill {
+  display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px; border-radius: 6px;
+  font-size: 10.5px; font-weight: 700; white-space: nowrap;
+}
+.pill.gray { color: #64748b; background: #f1f5f9; }
+.pill.blue { color: #0369a1; background: #e0f2fe; }
+.pill.green { color: #047857; background: #d1fae5; }
+.pill.red { color: #b91c1c; background: #fee2e2; }
+.pill.purple { color: #6d28d9; background: #ede9fe; }
+.row-actions { display: flex; align-items: center; gap: 6px; flex: none; flex-wrap: wrap; justify-content: flex-end; }
+.act {
+  height: 32px; padding: 0 10px; border-radius: 9px; border: 1px solid var(--line); background: #fff;
+  color: #475569; font-size: 11.5px; font-weight: 700; display: inline-flex; align-items: center; gap: 5px;
+  transition: border-color .15s, color .15s, background .15s, transform .15s;
+}
+.act svg { width: 13px; height: 13px; }
+.act:hover { border-color: #c7d2fe; color: #4338ca; background: #f8faff; transform: translateY(-1px); }
+.act.white:hover { border-color: #a7f3d0; color: #047857; background: #ecfdf5; }
+.act.block:hover { border-color: #fde68a; color: #b45309; background: #fffbeb; }
+.act.delete:hover { border-color: #fecaca; color: #dc2626; background: #fef2f2; }
+.act.icon-only { width: 32px; padding: 0; justify-content: center; }
+
+/* ---------- states ---------- */
+.empty {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: 70px 20px 80px; text-align: center;
+}
+.empty .empty-icon {
+  width: 68px; height: 68px; border-radius: 20px; background: #eef2ff; color: #6366f1;
+  display: flex; align-items: center; justify-content: center; margin-bottom: 14px;
+}
+.empty .empty-icon svg { width: 30px; height: 30px; }
+.empty strong { color: var(--ink); font-size: 14px; font-weight: 800; }
+.empty p { margin: 5px 0 0; color: var(--muted); font-size: 12px; }
+.skeleton-row { display: flex; align-items: center; gap: 12px; padding: 12px 10px; }
+.sk { background: linear-gradient(90deg, #eef2f7 25%, #f8fafc 37%, #eef2f7 63%); background-size: 400% 100%; animation: shimmer 1.4s ease infinite; border-radius: 8px; }
+.sk.thumb { width: 56px; height: 56px; border-radius: 13px; flex: none; }
+.sk.line { height: 10px; }
+@keyframes shimmer { 0% { background-position: 100% 50%; } 100% { background-position: 0 50%; } }
+.load-more-wrap { display: flex; justify-content: center; padding: 6px 16px 20px; }
+.load-more-wrap .btn { min-width: 140px; }
+
+/* ---------- modal / lightbox ---------- */
+.overlay {
+  position: fixed; inset: 0; z-index: 80; display: none; align-items: center; justify-content: center;
+  padding: 20px; background: rgba(15, 23, 42, .55); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+}
+.overlay.show { display: flex; }
+.modal {
+  width: 100%; max-width: 380px; padding: 22px; border-radius: 20px; background: #fff;
+  box-shadow: 0 40px 90px -30px rgba(0, 0, 0, .5); animation: pop .18s ease-out;
+}
+@keyframes pop { from { transform: scale(.96); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.modal-icon {
+  width: 44px; height: 44px; border-radius: 13px; background: #eef2ff; color: #4f46e5;
+  display: flex; align-items: center; justify-content: center; margin-bottom: 12px;
+}
+.modal-icon.danger { background: #fef2f2; color: #dc2626; }
+.modal-icon svg { width: 21px; height: 21px; }
+.modal h3 { margin: 0 0 6px; color: var(--ink); font-size: 16px; font-weight: 800; }
+.modal p { margin: 0; color: #64748b; font-size: 12.5px; line-height: 1.65; word-break: break-all; }
+.modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+.modal-actions .btn { height: 36px; padding: 0 16px; }
+.lightbox-inner { max-width: min(92vw, 1100px); max-height: 90vh; position: relative; }
+.lightbox-inner img, .lightbox-inner video {
+  max-width: 100%; max-height: 82vh; border-radius: 14px; display: block; margin: 0 auto;
+  box-shadow: 0 30px 80px -20px rgba(0, 0, 0, .6); background: #0f172a;
+}
+.lightbox-cap {
+  margin-top: 12px; color: #e2e8f0; font-size: 12px; text-align: center;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; word-break: break-all;
+}
+.lightbox-close {
+  position: fixed; top: 18px; right: 18px; width: 40px; height: 40px; border-radius: 50%;
+  border: 0; background: rgba(255, 255, 255, .16); color: #fff; display: flex; align-items: center; justify-content: center;
+}
+.lightbox-close:hover { background: rgba(255, 255, 255, .28); }
+.lightbox-close svg { width: 18px; height: 18px; }
+
+/* ---------- toast ---------- */
+#toast {
+  position: fixed; left: 50%; bottom: 28px; z-index: 100; pointer-events: none;
+  transform: translateX(-50%) translateY(14px); opacity: 0;
+  padding: 10px 18px; border-radius: 999px; background: #0f172a; color: #fff;
+  font-size: 12.5px; font-weight: 600; box-shadow: 0 14px 34px -12px rgba(15, 23, 42, .6);
+  transition: opacity .2s, transform .2s;
+}
+#toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+@media (max-width: 960px) {
+  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .row { flex-wrap: wrap; align-items: flex-start; }
+  .row-main { flex: 1 1 0%; min-width: 0; }
+  .row-actions { width: 100%; justify-content: flex-start; padding-left: 29px; margin-top: 2px; }
+}
+@media (max-width: 640px) {
+  .topbar-inner { padding: 10px 16px; }
+  .brand-copy span { display: none; }
+  .wrap { padding: 22px 14px 44px; }
+  .page-head h1 { font-size: 23px; }
+  .stats { gap: 10px; }
+  .stat-card { padding: 13px; gap: 10px; border-radius: 15px; }
+  .stat-icon { width: 36px; height: 36px; border-radius: 10px; }
+  .stat-card .value { font-size: 18px; }
+  .toolbar { padding: 12px; gap: 8px; }
+  .search-box { max-width: none; flex-basis: 100%; }
+  .row { padding: 9px 7px; gap: 9px; }
+  .thumb { width: 48px; height: 48px; border-radius: 11px; }
+  .row-actions { padding-left: 26px; gap: 5px; }
+  .act { height: 30px; padding: 0 8px; font-size: 11px; }
+  .act svg { display: none; }
+  .act.icon-only svg { display: block; }
+  .act.icon-only { width: 30px; }
+  .top-btn { padding: 0 9px; }
+  .top-btn span { display: none; }
+}
+</style>
 </head>
-
 <body>
-  <div id="app">
-    <el-container>
-      <el-header>
-        <div style="
-         margin: auto;
-         line-height: 60px;
-         font-size: xx-large;
-         position: relative;
-     ">Dashboard
-
-
-          <span style="
-     position: absolute;
-     right: 0px;
-      ">
-            <a href="./admin-imgtc.html">
-              <el-button size="mini" type="warning">网格视图</el-button>
-            </a>
-            <a href="./admin-waterfall.html">
-              <el-button size="mini" type="primary">瀑布流</el-button>
-            </a>
-            <el-button v-if="showLogoutButton" size="mini" type="info" @click="handleLogout()">退出登录</el-button></span>
-        </div>
-      </el-header>
-      <el-main><el-row :gutter="12">
-          <el-col :span="24">
-            <el-card shadow="always">
-              记录总数量:
-              {{ Number }}
-            </el-card>
-          </el-col>
-          <!--<el-col :span="8">
-              <el-card shadow="hover">
-                <el-tooltip class="item" effect="dark" content="白名单数量" placement="top-start">
-                   
-                </el-tooltip>
-                白名单数量：{{ WhiteList }}
-              </el-card>
-            </el-col>
-            <el-col :span="8">
-              <el-card shadow="hover">
-                <el-tooltip class="item" effect="dark" content="黑名单数量" placement="top-start">
-                
-              </el-tooltip>
-              黑名单数量：{{ BlackList }}
-              </el-card>
-            </el-col>-->
-        </el-row>
-        <template>
-          <el-table :data="tableData.filter(data => !search || data.name.toLowerCase().includes(search.toLowerCase()))"
-            style="width: 100%">
-            <el-table-column label="name" prop="name">
-            </el-table-column>
-            <el-table-column label="preview" prop="preview" align="center">
-              <template slot-scope="scope">
-                <video v-if="scope.row.name.indexOf('.mp4')>0" style="width: 100%; height: 180px;" controls>
-                  <source :src="'/file/'+scope.row.name" type="video/mp4">
-                </video>
-                <el-image v-else style="width: 100%; height: 100%;" :src="'/file/'+scope.row.name" :zoom-rate="1.2"
-                  :preview-src-list="['/file/'+scope.row.name]" fit="cover" lazy />
-
-              </template>
-            </el-table-column>
-            <el-table-column label="data" prop="data">
-              <template slot-scope="scope">
-                <el-popover trigger="hover" placement="top">
-                  <p>{{ scope.row.metadata }}</p>
-                  <div slot="reference" class="name-wrapper">
-                    <el-tag size="medium">{{ scope.row.metadata }}</el-tag>
-                  </div>
-                </el-popover>
-              </template>
-            </el-table-column>
-            <el-table-column align="right">
-              <template slot="header" slot-scope="scope">
-                <el-input v-model="search" @input="handleSearch" size="mini" placeholder="输入关键字搜索" />
-              </template>
-              <template slot-scope="scope">
-                <el-button size="mini" type="primary" @click="handleCopy(scope.$index,scope.row.name)">复制地址</el-button>
-                <el-button size="mini" type="primary" @click="handleWhite(scope.$index,scope.row.name)">白名单</el-button>
-                <el-button size="mini" type="info" @click="handleBlock(scope.$index,scope.row.name)">黑名单</el-button>
-                <el-button size="mini" type="danger" @click="handleDelete(scope.$index,scope.row.name)">删除记录</el-button>
-              </template>
-            </el-table-column>
-            </el-table>
-            <el-button v-if="nextCursor" style="margin-top:16px" @click="loadMore">加载更多</el-button>
-          </template>
-        </el-main>
-    </el-container>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="/">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.25" y="4.25" width="17.5" height="15.5" rx="3"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="M4 16.5l4.6-4.2a1.5 1.5 0 0 1 2 0l3.2 3 1.7-1.5a1.5 1.5 0 0 1 2 0l2.6 2.4"/></svg>
+      </span>
+      <span class="brand-copy">
+        <strong>图床管理后台</strong>
+        <span>Telegraph-Image Dashboard</span>
+      </span>
+    </a>
+    <div class="top-actions">
+      <a class="top-btn" href="/">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16.5V4.5m0 0L7.25 9.25M12 4.5l4.75 4.75M4 16.5v2.25A1.75 1.75 0 0 0 5.75 20.5h12.5A1.75 1.75 0 0 0 20 18.75V16.5"/></svg>
+        <span>上传文件</span>
+      </a>
+      <a class="icon-btn" href="https://github.com/cf-pages/Telegraph-Image" target="_blank" rel="noopener" aria-label="GitHub">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5A11.5 11.5 0 0 0 .5 12a11.5 11.5 0 0 0 7.86 10.92c.58.1.79-.25.79-.55v-2.1c-3.2.7-3.88-1.4-3.88-1.4-.53-1.34-1.29-1.7-1.29-1.7-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.2 1.77 1.2 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.23-1.28-5.23-5.7 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .96-.3 3.15 1.18a10.9 10.9 0 0 1 5.74 0c2.18-1.48 3.14-1.18 3.14-1.18.63 1.59.23 2.76.12 3.05.74.81 1.18 1.84 1.18 3.1 0 4.43-2.69 5.4-5.25 5.69.41.36.78 1.06.78 2.14v3.17c0 .3.2.66.79.55A11.5 11.5 0 0 0 23.5 12A11.5 11.5 0 0 0 12 .5"/></svg>
+      </a>
+      <button class="top-btn danger" id="logoutBtn" type="button" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 20H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h3.5M15.5 16.5L20 12l-4.5-4.5M20 12H9"/></svg>
+        <span>退出登录</span>
+      </button>
+    </div>
   </div>
-</body>
-<!-- import Vue before Element -->
-<script src="https://cdn.jsdelivr.net/npm/vue@2.6.14/dist/vue.min.js"
-  integrity="sha256-kXTEJcRFN330VirZFl6gj9+UM6gIKW195fYZeR3xDhc=" crossorigin="anonymous"></script>
-<!-- import JavaScript -->
-<script src="https://cdn.jsdelivr.net/npm/element-ui@2.15.3/lib/index.js"
-  integrity="sha256-OFVFYfqhQ9nDnKh+NfIsefpy/fnjTwkK909ZYgo45nw=" crossorigin="anonymous"></script>
+</header>
+
+<main class="wrap">
+  <div class="page-head">
+    <div>
+      <h1>图库管理</h1>
+      <p>查看、搜索和管理已上传到图床的文件</p>
+    </div>
+    <div class="page-actions">
+      <button class="btn btn-ghost" id="refreshBtn" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.9-3M4 5v3.5h3.5M4 13a8 8 0 0 0 14.9 3M20 19v-3.5h-3.5"/></svg>
+        <span>刷新</span>
+      </button>
+    </div>
+  </div>
+
+  <section class="stats" aria-label="概览">
+    <div class="stat-card">
+      <div class="stat-icon indigo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></svg></div>
+      <div><span class="label">已加载文件</span><strong class="value" id="statTotal">0</strong></div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon emerald"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-2.8 8.4-7 10-4.2-1.6-7-5.5-7-10V6l7-3z"/><path d="M9 12l2 2 4-4.5"/></svg></div>
+      <div><span class="label">白名单</span><strong class="value" id="statWhite">0</strong></div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon rose"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M6 6l12 12"/></svg></div>
+      <div><span class="label">黑名单</span><strong class="value" id="statBlock">0</strong></div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon sky"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v6c0 1.66 3.58 3 8 3s8-1.34 8-3V6M4 12v6c0 1.66 3.58 3 8 3s8-1.34 8-3v-6"/></svg></div>
+      <div><span class="label">已用空间</span><strong class="value" id="statSize">0 B</strong></div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="toolbar">
+      <div class="search-box">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+        <input id="searchInput" type="search" autocomplete="off" placeholder="按文件 ID 前缀搜索…" aria-label="搜索文件">
+      </div>
+      <div class="filters" id="filters" role="tablist" aria-label="筛选">
+        <button type="button" data-filter="all" class="active">全部</button>
+        <button type="button" data-filter="white">白名单</button>
+        <button type="button" data-filter="block">黑名单</button>
+      </div>
+      <span class="toolbar-spacer"></span>
+      <button class="btn btn-ghost" id="selectAllBtn" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="M8 12l2.7 2.7L16.2 9"/></svg>
+        <span>全选</span>
+      </button>
+    </div>
+
+    <div class="bulk-bar" id="bulkBar">
+      <span class="bulk-count" id="bulkCount">已选择 0 项</span>
+      <button class="btn btn-ghost" type="button" data-bulk="white">加入白名单</button>
+      <button class="btn btn-ghost" type="button" data-bulk="block">加入黑名单</button>
+      <button class="btn btn-danger" type="button" data-bulk="delete">删除记录</button>
+      <button class="btn btn-ghost" type="button" id="clearSelection">取消选择</button>
+    </div>
+
+    <div class="list" id="list"></div>
+
+    <div class="empty" id="empty" hidden>
+      <div class="empty-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3.25" y="4.25" width="17.5" height="15.5" rx="3"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="M4 16.5l4.6-4.2a1.5 1.5 0 0 1 2 0l3.2 3 1.7-1.5a1.5 1.5 0 0 1 2 0l2.6 2.4"/></svg>
+      </div>
+      <strong id="emptyTitle">还没有上传记录</strong>
+      <p id="emptyDesc">上传文件后，记录会出现在这里</p>
+      <a class="btn btn-primary" href="/" style="margin-top:16px">去上传文件</a>
+    </div>
+
+    <div class="load-more-wrap">
+      <button class="btn btn-ghost" id="loadMoreBtn" type="button" hidden>加载更多</button>
+    </div>
+  </section>
+</main>
+
+<!-- 图片/视频预览 -->
+<div class="overlay" id="lightbox" role="dialog" aria-modal="true" aria-label="预览">
+  <button class="lightbox-close" type="button" id="lightboxClose" aria-label="关闭预览">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+  </button>
+  <div class="lightbox-inner">
+    <div id="lightboxMedia"></div>
+    <div class="lightbox-cap" id="lightboxCap"></div>
+  </div>
+</div>
+
+<!-- 确认弹窗 -->
+<div class="overlay" id="confirmOverlay" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+  <div class="modal">
+    <div class="modal-icon" id="confirmIcon" aria-hidden="true"></div>
+    <h3 id="confirmTitle">确认操作</h3>
+    <p id="confirmMessage"></p>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" type="button" id="confirmCancel">取消</button>
+      <button class="btn btn-primary" type="button" id="confirmOk">确认</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
 <script>
-  var app = new Vue({
-    el: '#app',
-    data: {
-      Number: 0,
-      WhiteList: 0,
-        BlackList: 0,
-        showLogoutButton: false,
-        tableData: [],
-        nextCursor: null,
-      dialogFormVisible: false,
-      formLabelWidth: '120px',
-      form: {
-        name: '',
-        id: ''
-      },
-      search: '',
-      password: '123456',
-      searchTimer: null
-    },
-    methods: {
-      handleBlock(index, key) {
-        console.log(key);
-        if (confirm("确认加入黑名单吗?")) {
-          console.log("Yes")
-          var requestOptions = {
-            method: 'GET',
-            redirect: 'follow',
-            //include authorization credientials
-            credentials: 'include'
-          };
+(function () {
+  'use strict';
 
-          fetch("./api/manage/block/" + key, requestOptions)
-            .then(response => response.text())
-            .then(result => {
-              console.log(result);
-              this.tableData[index].metadata = result;
-            })
-            .catch(error => { alert("An error occurred while synchronizing data with the server, please check the network connection"); console.log('error', error) });
+  var PAGE_LIMIT = 100;
+  var rows = [];
+  var cursor = null;
+  var search = '';
+  var filter = 'all';
+  var selected = new Set();
+  var loading = false;
+  var searchTimer = null;
 
-        } else {
-          console.log("No")
-        }
-      },
-      handleDelete(index, key) {
-        console.log(key);
-        if (confirm("确认从后台列表删除该记录吗？这不会删除源文件；如需禁止访问请加入黑名单。")) {
-          console.log("Yes")
-          var requestOptions = {
-            method: 'GET',
-            redirect: 'follow',
-            //include authorization credientials
-            credentials: 'include'
-          };
+  var listEl = document.getElementById('list');
+  var emptyEl = document.getElementById('empty');
+  var emptyTitle = document.getElementById('emptyTitle');
+  var emptyDesc = document.getElementById('emptyDesc');
+  var loadMoreBtn = document.getElementById('loadMoreBtn');
+  var searchInput = document.getElementById('searchInput');
+  var filtersEl = document.getElementById('filters');
+  var bulkBar = document.getElementById('bulkBar');
+  var bulkCount = document.getElementById('bulkCount');
+  var selectAllBtn = document.getElementById('selectAllBtn');
+  var logoutBtn = document.getElementById('logoutBtn');
+  var statTotal = document.getElementById('statTotal');
+  var statWhite = document.getElementById('statWhite');
+  var statBlock = document.getElementById('statBlock');
+  var statSize = document.getElementById('statSize');
+  var toast = document.getElementById('toast');
+  var toastTimer = null;
 
-          fetch("./api/manage/delete/" + key, requestOptions)
-            .then(response => response.text())
-            .then(result => { console.log(result); this.tableData.remove(index); })
-            .catch(error => { alert("An error occurred while synchronizing data with the server, please check the network connection"); console.log('error', error) });
+  // ---------- icons ----------
+  var ICONS = {
+    copy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11.5" height="11.5" rx="2.2"/><path d="M5.5 15.5H5a1.5 1.5 0 0 1-1.5-1.5V5A1.5 1.5 0 0 1 5 3.5h9A1.5 1.5 0 0 1 15.5 5v.5"/></svg>',
+    eye: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg>',
+    shield: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-2.8 8.4-7 10-4.2-1.6-7-5.5-7-10V6l7-3z"/><path d="M9 12l2 2 4-4.5"/></svg>',
+    ban: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M6 6l12 12"/></svg>',
+    trash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.75 6.75h16.5M9 6.75V5A1.5 1.5 0 0 1 10.5 3.5h3A1.5 1.5 0 0 1 15 5v1.75M5.75 6.75l.8 12.1A2 2 0 0 0 8.55 20.7h6.9a2 2 0 0 0 2-1.85l.8-12.1"/></svg>',
+    play: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg>',
+    file: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg>',
+    alert: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4l9 16H3L12 4z"/><path d="M12 10v4M12 17.5h.01"/></svg>'
+  };
 
-        } else {
-          console.log("No")
-        }
-      },
-      handleWhite(index, key) {
-        console.log(key);
-        if (confirm("确认加入白名单吗?")) {
-          console.log("Yes")
-          var requestOptions = {
-            method: 'GET',
-            redirect: 'follow',
-            //include authorization credientials
-            credentials: 'include'
-          };
-          fetch("./api/manage/white/" + key, requestOptions)
-            .then(response => response.text())
-            .then(result => { console.log(result); this.tableData[index].metadata = result; })
-            .catch(error => { alert("An error occurred while synchronizing data with the server, please check the network connection"); console.log('error', error) });
+  function escapeHtml(text) {
+    return String(text == null ? '' : text).replace(/[&<>"']/g, function (ch) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
+    });
+  }
 
-        } else {
-          console.log("No")
-        }
+  function formatSize(bytes) {
+    bytes = Number(bytes) || 0;
+    if (bytes <= 0) return '大小未知';
+    if (bytes < 1024) return bytes + ' B';
+    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+    if (bytes < 1024 * 1024 * 1024) return (bytes / 1024 / 1024).toFixed(2) + ' MB';
+    return (bytes / 1024 / 1024 / 1024).toFixed(2) + ' GB';
+  }
 
-      },
-      handleLogout() {
-        window.location.href = "./api/manage/logout";
-      },
-      handleCopy(index, key) {
-        const row = this.tableData.find(item => item.name === key);
-        const shortId = row && row.metadata && row.metadata.shortId;
-        const text = `${document.location.origin}/file/${shortId || key}`;
-        if (navigator.clipboard) {
-          // clipboard api 复制
-          navigator.clipboard.writeText(text);
-        } else {
-          const textarea = document.createElement('textarea');
-          document.body.appendChild(textarea);
-          // 隐藏此输入框
-          textarea.style.position = 'fixed';
-          textarea.style.clip = 'rect(0 0 0 0)';
-          textarea.style.top = '10px';
-          // 赋值
-          textarea.value = text;
-          // 选中
-          textarea.select();
-          // 复制
-          document.execCommand('copy', true);
-          // 移除输入框
-          document.body.removeChild(textarea);
-        }
-        this.$message({
-          message: '复制文件链接成功~',
-          type: 'success'
-        });
-      },
-      handleSearch() {
-        clearTimeout(this.searchTimer);
-        this.searchTimer = setTimeout(() => {
-          this.tableData = [];
-          this.nextCursor = null;
-          const opts = { method: 'GET', redirect: 'follow', credentials: 'include' };
-          const base = this.search
-            ? `./api/manage/list?limit=100&prefix=${encodeURIComponent(this.search)}`
-            : `./api/manage/list?limit=100`;
-          fetch(base, opts)
-            .then(r => r.json())
-            .then(result => {
-              this.tableData = result.keys || [];
-              this.nextCursor = result.list_complete ? null : result.cursor;
-              this.Number = this.tableData.length;
-            })
-            .catch(() => alert("搜索失败，请检查网络"));
-        }, 300);
-      },
-      loadMore() {
-        const opts = { method: 'GET', redirect: 'follow', credentials: 'include' };
-        const base = this.search
-          ? `./api/manage/list?limit=100&prefix=${encodeURIComponent(this.search)}`
-          : `./api/manage/list?limit=100`;
-        const url = this.nextCursor
-          ? `${base}&cursor=${encodeURIComponent(this.nextCursor)}`
-          : base;
+  function formatDate(ts) {
+    ts = Number(ts) || 0;
+    if (!ts) return '';
+    var d = new Date(ts);
+    if (isNaN(d.getTime())) return '';
+    function p(n) { return n < 10 ? '0' + n : '' + n; }
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+  }
 
-        fetch(url, opts)
-          .then(r => r.json())
-          .then(result => {
-            this.tableData = this.tableData.concat(result.keys || []);
-            this.nextCursor = result.list_complete ? null : result.cursor;
-            this.Number = this.tableData.length;
-          })
-          .catch(() => alert("同步失败，请检查网络"));
-      },
-    },
+  function kindOf(name) {
+    if (/\.(mp4|webm|mov|m4v|mkv)$/i.test(name)) return 'video';
+    if (/\.(png|jpe?g|gif|webp|bmp|svg|avif)$/i.test(name)) return 'image';
+    return 'file';
+  }
 
-    mounted() {
-      //check if the user is logged in
-      //read the basic auth credientials from the browser
-      var requestOptions = {
-        method: 'GET',
-        redirect: 'follow',
-        //include authorization credientials
-        credentials: 'include'
-      };
-      fetch("./api/manage/check", requestOptions)
-        .then(response => response.text())
-        .then(result => {
-          console.log(result);
-          if (result == "true") {
-            this.showLogoutButton = true;
-          } else if (result == "Not using basic auth.") {
+  function listTypeOf(meta) {
+    var value = meta && meta.ListType;
+    if (value === 'White') return 'white';
+    if (value === 'Block') return 'block';
+    return 'none';
+  }
 
-          }
-          else {
-            window.location.href = "./api/manage/login";
-          }
-        })
-        .catch(error => { alert("An error occurred while synchronizing data with the server, please check the network connection"); console.log('error', error) });
+  function fileUrl(name) {
+    return location.origin + '/file/' + encodeURIComponent(name);
+  }
 
+  function shareUrl(row) {
+    var meta = row.metadata || {};
+    return location.origin + '/file/' + encodeURIComponent(meta.shortId || row.name);
+  }
 
+  // ---------- toast ----------
+  function showToast(message) {
+    toast.textContent = message;
+    toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toast.classList.remove('show'); }, 1900);
+  }
 
-      Array.prototype.remove = function (from, to) {
-        var rest = this.slice((to || from) + 1 || this.length);
-        this.length = from < 0 ? this.length + from : from;
-        return this.push.apply(this, rest);
-      };
-      var requestOptions = {
-        method: 'GET',
-        redirect: 'follow',
-        //include authorization credientials
-        credentials: 'include'
+  // ---------- api ----------
+  function loginRedirect() {
+    window.location.href = './api/manage/login';
+  }
 
-      };
+  function apiGet(path) {
+    return fetch(path, { credentials: 'include', redirect: 'follow' }).then(function (res) {
+      if (res.status === 401) {
+        loginRedirect();
+        throw new Error('未登录');
+      }
+      if (!res.ok) throw new Error('请求失败（HTTP ' + res.status + '）');
+      return res;
+    });
+  }
 
-
-        fetch("./api/manage/list?limit=100", requestOptions)
-        //判断是否需要登录
-        .then(response => {
-          if (response.status == 401) {
-            alert("请先登录");
-            window.location.href = "./api/manage/login";
-          }
-          else {
-            return response;
-          }
-        })
-        .then(response => response.json())
-        .then(result => {
-          this.tableData = result.keys || [];
-          this.nextCursor = result.list_complete ? null : result.cursor;
-          console.log(result);
-          this.Number = this.tableData.length;
-        })
-        .catch(error => { alert("An error occurred while synchronizing data with the server, please check the network connection"); console.log('error', error) });
-
+  function loadList(reset) {
+    if (loading) return;
+    loading = true;
+    if (reset) {
+      rows = [];
+      cursor = null;
+      selected.clear();
+      renderSkeleton();
     }
-  })
+    loadMoreBtn.disabled = true;
+    loadMoreBtn.textContent = '加载中…';
 
-</script><!-- Hotjar Tracking Code -->
-<script>
-    (function (h, o, t, j, a, r) {
-      h.hj = h.hj || function () { (h.hj.q = h.hj.q || []).push(arguments) };
-      h._hjSettings = { hjid: 2531461, hjsv: 6 };
-      a = o.getElementsByTagName('head')[0];
-      r = o.createElement('script'); r.async = 1;
-      r.src = t + h._hjSettings.hjid + j + h._hjSettings.hjsv;
-      a.appendChild(r);
-    })(window, document, 'https://static.hotjar.com/c/hotjar-', '.js?sv=');
-</script>
-<script type="text/javascript">
-  (function (c, l, a, r, i, t, y) {
-    c[a] = c[a] || function () { (c[a].q = c[a].q || []).push(arguments) };
-    t = l.createElement(r); t.async = 1; t.src = "https://www.clarity.ms/tag/" + i;
-    y = l.getElementsByTagName(r)[0]; y.parentNode.insertBefore(t, y);
-  })(window, document, "clarity", "script", "7t5ai7agat");
-</script>
+    var query = './api/manage/list?limit=' + PAGE_LIMIT;
+    if (search.trim()) query += '&prefix=' + encodeURIComponent(search.trim());
+    if (!reset && cursor) query += '&cursor=' + encodeURIComponent(cursor);
 
+    apiGet(query).then(function (res) { return res.json(); }).then(function (result) {
+      var incoming = (result && result.keys) || [];
+      if (reset) rows = incoming; else rows = rows.concat(incoming);
+      cursor = result && result.list_complete ? null : (result && result.cursor) || null;
+      loading = false;
+      render();
+    }).catch(function (error) {
+      loading = false;
+      loadMoreBtn.disabled = false;
+      loadMoreBtn.hidden = true;
+      if (!/未登录/.test(error.message)) {
+        showToast(error.message || '加载失败');
+        if (!rows.length) {
+          emptyTitle.textContent = '加载失败';
+          emptyDesc.textContent = '请检查网络连接后重试';
+          emptyEl.hidden = false;
+          listEl.innerHTML = '';
+        }
+      }
+    });
+  }
+
+  // ---------- rendering ----------
+  function filteredRows() {
+    if (filter === 'all') return rows;
+    return rows.filter(function (row) { return listTypeOf(row.metadata || {}) === filter; });
+  }
+
+  function updateStats() {
+    var white = 0, block = 0, size = 0;
+    rows.forEach(function (row) {
+      var type = listTypeOf(row.metadata || {});
+      if (type === 'white') white++;
+      if (type === 'block') block++;
+      size += Number((row.metadata && row.metadata.fileSize) || 0);
+    });
+    statTotal.textContent = rows.length;
+    statWhite.textContent = white;
+    statBlock.textContent = block;
+    statSize.textContent = formatSize(size).replace('大小未知', '0 B');
+  }
+
+  function updateBulkBar() {
+    if (selected.size > 0) {
+      bulkBar.classList.add('show');
+      bulkCount.textContent = '已选择 ' + selected.size + ' 项';
+    } else {
+      bulkBar.classList.remove('show');
+    }
+    var visible = filteredRows();
+    var allSelected = visible.length > 0 && visible.every(function (row) { return selected.has(row.name); });
+    selectAllBtn.querySelector('span').textContent = allSelected ? '取消全选' : '全选';
+  }
+
+  function renderSkeleton() {
+    emptyEl.hidden = true;
+    var html = '';
+    for (var i = 0; i < 5; i++) {
+      html += '<div class="skeleton-row">' +
+        '<div class="sk thumb"></div>' +
+        '<div style="flex:1;min-width:0">' +
+          '<div class="sk line" style="width:' + (38 + (i % 3) * 12) + '%"></div>' +
+          '<div class="sk line" style="width:' + (58 + (i % 2) * 14) + '%;margin-top:9px;height:8px"></div>' +
+        '</div>' +
+        '<div class="sk line" style="width:140px;height:30px;border-radius:9px"></div>' +
+      '</div>';
+    }
+    listEl.innerHTML = html;
+    loadMoreBtn.hidden = true;
+    updateBulkBar();
+  }
+
+  function render() {
+    updateStats();
+    var visible = filteredRows();
+    loadMoreBtn.hidden = !cursor;
+    loadMoreBtn.disabled = false;
+    loadMoreBtn.textContent = '加载更多';
+
+    if (!visible.length) {
+      listEl.innerHTML = '';
+      emptyEl.hidden = false;
+      if (!rows.length) {
+        emptyTitle.textContent = search.trim() ? '没有匹配的记录' : '还没有上传记录';
+        emptyDesc.textContent = search.trim() ? '换个文件 ID 前缀试试' : '上传文件后，记录会出现在这里';
+      } else {
+        emptyTitle.textContent = '当前筛选下没有记录';
+        emptyDesc.textContent = '换一个筛选条件看看';
+      }
+      updateBulkBar();
+      return;
+    }
+
+    emptyEl.hidden = true;
+    var html = visible.map(function (row) {
+      var name = row.name || '';
+      var meta = row.metadata || {};
+      var kind = kindOf(name);
+      var type = listTypeOf(meta);
+      var title = meta.fileName || name;
+      var isSelected = selected.has(name);
+      var thumb;
+      if (kind === 'video') {
+        thumb = '<div class="thumb video" data-action="preview" data-name="' + escapeHtml(name) + '" title="点击预览">' + ICONS.play + '</div>';
+      } else if (kind === 'image') {
+        thumb = '<div class="thumb" data-action="preview" data-name="' + escapeHtml(name) + '" title="点击预览">' +
+          '<img loading="lazy" alt="" src="/file/' + encodeURIComponent(name) + '" onerror="this.style.display=\'none\';this.parentNode.classList.add(\'fallback\')"></div>';
+      } else {
+        thumb = '<div class="thumb file" data-action="preview" data-name="' + escapeHtml(name) + '" title="点击预览">' + ICONS.file + '</div>';
+      }
+
+      var metaPills = '<span class="pill ' + (kind === 'video' ? 'blue' : 'gray') + '">' +
+        (kind === 'video' ? '视频' : kind === 'image' ? '图片' : '文件') + '</span>';
+      if (Number(meta.fileSize) > 0) metaPills += '<span class="pill gray">' + escapeHtml(formatSize(meta.fileSize)) + '</span>';
+      if (type === 'white') metaPills += '<span class="pill green">白名单</span>';
+      if (type === 'block') metaPills += '<span class="pill red">黑名单</span>';
+      if (meta.shortId) metaPills += '<span class="pill purple">短链 ' + escapeHtml(meta.shortId) + '</span>';
+      var timeText = formatDate(meta.TimeStamp);
+      if (timeText) metaPills += '<span class="pill gray">' + escapeHtml(timeText) + '</span>';
+
+      return '<div class="row' + (isSelected ? ' selected' : '') + '" data-name="' + escapeHtml(name) + '">' +
+        '<input class="check" type="checkbox" aria-label="选择 ' + escapeHtml(title) + '"' + (isSelected ? ' checked' : '') + '>' +
+        thumb +
+        '<div class="row-main">' +
+          '<div class="row-title"><span class="name">' + escapeHtml(title) + '</span></div>' +
+          '<div class="row-id">' + escapeHtml(name) + '</div>' +
+          '<div class="row-meta">' + metaPills + '</div>' +
+        '</div>' +
+        '<div class="row-actions">' +
+          '<button class="act" type="button" data-action="copy" title="复制链接">' + ICONS.copy + '<span>复制链接</span></button>' +
+          '<button class="act white" type="button" data-action="white" title="加入白名单">' + ICONS.shield + '<span>白名单</span></button>' +
+          '<button class="act block" type="button" data-action="block" title="加入黑名单">' + ICONS.ban + '<span>黑名单</span></button>' +
+          '<button class="act delete icon-only" type="button" data-action="delete" title="删除记录" aria-label="删除记录">' + ICONS.trash + '</button>' +
+        '</div>' +
+      '</div>';
+    }).join('');
+    listEl.innerHTML = html;
+    updateBulkBar();
+  }
+
+  // ---------- confirm modal ----------
+  var confirmOverlay = document.getElementById('confirmOverlay');
+  var confirmTitle = document.getElementById('confirmTitle');
+  var confirmMessage = document.getElementById('confirmMessage');
+  var confirmIcon = document.getElementById('confirmIcon');
+  var confirmOkBtn = document.getElementById('confirmOk');
+  var confirmCancelBtn = document.getElementById('confirmCancel');
+  var confirmResolver = null;
+
+  function askConfirm(options) {
+    return new Promise(function (resolve) {
+      confirmResolver = resolve;
+      confirmTitle.textContent = options.title || '确认操作';
+      confirmMessage.textContent = options.message || '';
+      confirmOkBtn.textContent = options.confirmText || '确认';
+      confirmOkBtn.className = 'btn ' + (options.danger ? 'btn-danger' : 'btn-primary');
+      confirmIcon.className = 'modal-icon' + (options.danger ? ' danger' : '');
+      confirmIcon.innerHTML = options.danger ? ICONS.trash : ICONS.shield;
+      confirmOverlay.classList.add('show');
+    });
+  }
+
+  function closeConfirm(result) {
+    confirmOverlay.classList.remove('show');
+    if (confirmResolver) {
+      var resolve = confirmResolver;
+      confirmResolver = null;
+      resolve(result);
+    }
+  }
+  confirmOkBtn.addEventListener('click', function () { closeConfirm(true); });
+  confirmCancelBtn.addEventListener('click', function () { closeConfirm(false); });
+  confirmOverlay.addEventListener('click', function (event) {
+    if (event.target === confirmOverlay) closeConfirm(false);
+  });
+
+  // ---------- lightbox ----------
+  var lightbox = document.getElementById('lightbox');
+  var lightboxMedia = document.getElementById('lightboxMedia');
+  var lightboxCap = document.getElementById('lightboxCap');
+
+  function openPreview(name) {
+    var kind = kindOf(name);
+    if (kind === 'video') {
+      lightboxMedia.innerHTML = '<video controls autoplay playsinline src="/file/' + encodeURIComponent(name) + '"></video>';
+    } else if (kind === 'image') {
+      lightboxMedia.innerHTML = '<img src="/file/' + encodeURIComponent(name) + '" alt="">';
+    } else {
+      lightboxMedia.innerHTML = '';
+      showToast('该文件类型不支持预览，请复制链接打开');
+      return;
+    }
+    lightboxCap.textContent = name;
+    lightbox.classList.add('show');
+  }
+
+  function closeLightbox() {
+    lightbox.classList.remove('show');
+    lightboxMedia.innerHTML = '';
+  }
+  document.getElementById('lightboxClose').addEventListener('click', closeLightbox);
+  lightbox.addEventListener('click', function (event) {
+    if (event.target === lightbox) closeLightbox();
+  });
+  document.addEventListener('keydown', function (event) {
+    if (event.key !== 'Escape') return;
+    if (lightbox.classList.contains('show')) closeLightbox();
+    if (confirmOverlay.classList.contains('show')) closeConfirm(false);
+  });
+
+  // ---------- copy ----------
+  function copyText(text) {
+    var done = function () { showToast('已复制到剪贴板'); };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, function () { legacyCopy(text); done(); });
+    } else {
+      legacyCopy(text);
+      done();
+    }
+  }
+  function legacyCopy(text) {
+    var textarea = document.createElement('textarea');
+    textarea.value = text;
+    textarea.style.position = 'fixed';
+    textarea.style.opacity = '0';
+    document.body.appendChild(textarea);
+    textarea.select();
+    try { document.execCommand('copy'); } catch (e) {}
+    document.body.removeChild(textarea);
+  }
+
+  // ---------- row operations ----------
+  function findRow(name) {
+    for (var i = 0; i < rows.length; i++) if (rows[i].name === name) return rows[i];
+    return null;
+  }
+
+  function setListType(name, action) {
+    return apiGet('./api/manage/' + action + '/' + encodeURIComponent(name)).then(function (res) {
+      return res.json().catch(function () { return null; });
+    }).then(function (meta) {
+      var row = findRow(name);
+      if (row) {
+        if (meta && typeof meta === 'object') row.metadata = meta;
+        else {
+          row.metadata = row.metadata || {};
+          row.metadata.ListType = action === 'white' ? 'White' : 'Block';
+        }
+      }
+      render();
+    });
+  }
+
+  function deleteRow(name) {
+    return apiGet('./api/manage/delete/' + encodeURIComponent(name)).then(function () {
+      rows = rows.filter(function (row) { return row.name !== name; });
+      selected.delete(name);
+      render();
+    });
+  }
+
+  listEl.addEventListener('click', function (event) {
+    var actionEl = event.target.closest('[data-action]');
+    var rowEl = event.target.closest('.row');
+    if (!actionEl || !rowEl) return;
+    var name = actionEl.getAttribute('data-name') || rowEl.getAttribute('data-name');
+    var action = actionEl.getAttribute('data-action');
+    var row = findRow(name);
+    if (!row) return;
+
+    if (action === 'preview') {
+      openPreview(name);
+    } else if (action === 'copy') {
+      copyText(shareUrl(row));
+    } else if (action === 'white' || action === 'block') {
+      var isWhite = action === 'white';
+      askConfirm({
+        title: isWhite ? '加入白名单？' : '加入黑名单？',
+        message: (isWhite ? '加入白名单后该文件将不受拦截限制：' : '加入黑名单后访问该文件会被拦截：') + name,
+        confirmText: isWhite ? '加入白名单' : '加入黑名单',
+        danger: !isWhite
+      }).then(function (ok) {
+        if (!ok) return;
+        setListType(name, action).then(function () {
+          showToast(isWhite ? '已加入白名单' : '已加入黑名单');
+        }).catch(function (error) {
+          if (!/未登录/.test(error.message)) showToast(error.message || '操作失败');
+        });
+      });
+    } else if (action === 'delete') {
+      askConfirm({
+        title: '删除这条记录？',
+        message: '仅从后台列表移除，不会删除 Telegram 中的源文件；如需禁止访问请加入黑名单。\n' + name,
+        confirmText: '删除记录',
+        danger: true
+      }).then(function (ok) {
+        if (!ok) return;
+        deleteRow(name).then(function () {
+          showToast('记录已删除');
+        }).catch(function (error) {
+          if (!/未登录/.test(error.message)) showToast(error.message || '删除失败');
+        });
+      });
+    }
+  });
+
+  listEl.addEventListener('change', function (event) {
+    var checkbox = event.target.closest('input.check');
+    if (!checkbox) return;
+    var rowEl = checkbox.closest('.row');
+    var name = rowEl && rowEl.getAttribute('data-name');
+    if (!name) return;
+    if (checkbox.checked) selected.add(name); else selected.delete(name);
+    rowEl.classList.toggle('selected', checkbox.checked);
+    updateBulkBar();
+  });
+
+  // ---------- selection / bulk ----------
+  selectAllBtn.addEventListener('click', function () {
+    var visible = filteredRows();
+    var allSelected = visible.length > 0 && visible.every(function (row) { return selected.has(row.name); });
+    if (allSelected) {
+      visible.forEach(function (row) { selected.delete(row.name); });
+    } else {
+      visible.forEach(function (row) { selected.add(row.name); });
+    }
+    render();
+  });
+
+  document.getElementById('clearSelection').addEventListener('click', function () {
+    selected.clear();
+    render();
+  });
+
+  bulkBar.addEventListener('click', function (event) {
+    var button = event.target.closest('[data-bulk]');
+    if (!button) return;
+    var action = button.getAttribute('data-bulk');
+    var names = Array.from(selected);
+    if (!names.length) return;
+
+    if (action === 'delete') {
+      askConfirm({
+        title: '删除选中的 ' + names.length + ' 条记录？',
+        message: '仅从后台列表移除，不会删除 Telegram 中的源文件。',
+        confirmText: '删除记录',
+        danger: true
+      }).then(function (ok) {
+        if (!ok) return;
+        Promise.all(names.map(function (name) {
+          return apiGet('./api/manage/delete/' + encodeURIComponent(name));
+        })).then(function () {
+          rows = rows.filter(function (row) { return names.indexOf(row.name) < 0; });
+          names.forEach(function (name) { selected.delete(name); });
+          render();
+          showToast('已删除 ' + names.length + ' 条记录');
+        }).catch(function (error) {
+          if (!/未登录/.test(error.message)) showToast(error.message || '批量删除失败');
+        });
+      });
+      return;
+    }
+
+    var isWhite = action === 'white';
+    askConfirm({
+      title: (isWhite ? '批量加入白名单？' : '批量加入黑名单？'),
+      message: '将选中的 ' + names.length + ' 条记录' + (isWhite ? '加入白名单' : '加入黑名单') + '。',
+      confirmText: isWhite ? '加入白名单' : '加入黑名单',
+      danger: !isWhite
+    }).then(function (ok) {
+      if (!ok) return;
+      Promise.all(names.map(function (name) { return setListType(name, action); })).then(function () {
+        render();
+        showToast('已处理 ' + names.length + ' 条记录');
+      }).catch(function (error) {
+        if (!/未登录/.test(error.message)) showToast(error.message || '批量操作失败');
+      });
+    });
+  });
+
+  // ---------- filters / search / refresh ----------
+  filtersEl.addEventListener('click', function (event) {
+    var button = event.target.closest('button[data-filter]');
+    if (!button) return;
+    filter = button.getAttribute('data-filter');
+    filtersEl.querySelectorAll('button').forEach(function (other) {
+      other.classList.toggle('active', other === button);
+    });
+    render();
+  });
+
+  searchInput.addEventListener('input', function () {
+    search = searchInput.value;
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(function () { loadList(true); }, 320);
+  });
+
+  document.getElementById('refreshBtn').addEventListener('click', function () {
+    loadList(true);
+    showToast('已刷新');
+  });
+
+  loadMoreBtn.addEventListener('click', function () { loadList(false); });
+
+  logoutBtn.addEventListener('click', function () {
+    window.location.href = './api/manage/logout';
+  });
+
+  // ---------- init ----------
+  function init() {
+    renderSkeleton();
+    fetch('./api/manage/check', { credentials: 'include', redirect: 'follow' })
+      .then(function (res) { return res.text(); })
+      .then(function (text) {
+        if (text === 'true') {
+          logoutBtn.hidden = false;
+        } else if (text === 'Not using basic auth.') {
+          logoutBtn.hidden = true;
+        } else {
+          loginRedirect();
+          return;
+        }
+        loadList(true);
+      })
+      .catch(function () {
+        loading = false;
+        emptyTitle.textContent = '加载失败';
+        emptyDesc.textContent = '请检查网络连接后重试';
+        emptyEl.hidden = false;
+        listEl.innerHTML = '';
+      });
+  }
+  init();
+})();
+</script>
+</body>
 </html>

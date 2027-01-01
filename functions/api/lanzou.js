@@ -3,7 +3,7 @@
 // 部署：放到项目 functions/api/lanzou.js，重新部署 Pages 即可
 
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36";
-const CACHE_TTL = 300;
+const CACHE_TTL = 600;
 const MAX_TOTAL_MS = 22000;
 const HOST_TIMEOUT_MS = 6500;
 
@@ -451,25 +451,66 @@ async function parseWithBase(shareUrl, pwd, base, deadline) {
   };
 }
 
-async function parseLanzou(shareUrl, pwd) {
+function parseLanzou(shareUrl, pwd) {
   const deadline = Date.now() + MAX_TOTAL_MS;
   let originalOrigin = "";
   try { originalOrigin = new URL(shareUrl).origin; } catch (e) {}
   const bases = [];
-  if (originalOrigin && /lanzou|lanzo[a-z]*|lanzn/i.test(originalOrigin)) bases.push(originalOrigin);
+  // 原域名可能正好是拥堵/503 的节点，放到候选里一起竞争；常用镜像优先
+  const FAST_BASES = ["https://www.lanzoui.com", "https://www.lanzouy.com", "https://www.lanzoum.com", "https://www.lanzouw.com", "https://www.lanzoux.com"];
+  for (const b of FAST_BASES) if (bases.indexOf(b) === -1) bases.push(b);
   for (const b of LANZOU_BASES) if (bases.indexOf(b) === -1) bases.push(b);
+  if (originalOrigin && /lanzou|lanzo[a-z]*|lanzn/i.test(originalOrigin) && bases.indexOf(originalOrigin) === -1) bases.push(originalOrigin);
   let lastMsg = "";
-  for (const base of bases) {
-    if (Date.now() > deadline - 1200) break;
-    try {
-      return await parseWithBase(shareUrl, pwd, base, deadline);
-    } catch (e) {
-      lastMsg = e && e.message ? e.message : String(e);
-      if (/分享密码/.test(lastMsg) || /文件取消分享|获取文件标识|无法解析下载页面/.test(lastMsg)) break;
-      // 当前线路失败，换下一个镜像域名继续
+  let idx = 0;
+  return new Promise(function (resolve, reject) {
+    let done = false, active = 0, launched = 0;
+    function finishErr(msg, fatal) {
+      if (done) return;
+      if (fatal) { done = true; reject(new Error(msg)); return; }
+      if (active === 0 && idx >= bases.length) { done = true; reject(new Error(msg || "解析失败")); }
     }
+    function launch() {
+      if (done) return;
+      if (idx >= bases.length || Date.now() > deadline - 1200) { finishErr(lastMsg, false); return; }
+      const base = bases[idx++];
+      active++; launched++;
+      let settled = false;
+      // 首条线路 1 秒内没回来就同时启动下一条镜像做“对冲”，避免某个节点慢/503 拖到几秒
+      const hedge = setTimeout(function () { if (!done && !settled) launch(); }, 1000);
+      parseWithBase(shareUrl, pwd, base, deadline).then(function (r) {
+        settled = true; clearTimeout(hedge); active--;
+        if (done) return;
+        done = true; resolve(r);
+      }).catch(function (e) {
+        settled = true; clearTimeout(hedge); active--;
+        if (done) return;
+        const msg = e && e.message ? e.message : String(e);
+        lastMsg = msg || lastMsg;
+        if (/分享密码/.test(msg) || /文件取消分享|获取文件标识|无法解析下载页面/.test(msg)) {
+          done = true; reject(new Error(msg)); return;
+        }
+        if (idx < bases.length && Date.now() <= deadline - 1200) launch();
+        else finishErr(lastMsg, false);
+      });
+    }
+    launch();
+  });
+}
+
+const MEM_CACHE = new Map();
+function memCacheGet(k) {
+  const e = MEM_CACHE.get(k);
+  if (!e) return null;
+  if (e.exp < Date.now()) { MEM_CACHE.delete(k); return null; }
+  return e.payload;
+}
+function memCacheSet(k, payload) {
+  if (MEM_CACHE.size >= 200) {
+    const first = MEM_CACHE.keys().next();
+    if (first && !first.done) MEM_CACHE.delete(first.value);
   }
-  throw new Error(lastMsg || "解析失败");
+  MEM_CACHE.set(k, { payload: payload, exp: Date.now() + CACHE_TTL * 1000 });
 }
 
 export async function onRequestOptions() {
@@ -484,13 +525,22 @@ export async function onRequestGet(context) {
   if (!shareUrl) return json({ code: 400, msg: "缺少 url 参数", success: false, data: null }, 400);
   if (!isLanzouShareUrl(shareUrl)) return json({ code: 400, msg: "只支持蓝奏云分享链接", success: false, data: null }, 400);
 
-  const cacheKey = new Request(
-    "https://lzy-cache.internal/api/lanzou?url=" + encodeURIComponent(shareUrl) + (pwd ? "&pwd=" + encodeURIComponent(pwd) : ""),
-    { method: "GET" }
-  );
+  const cacheUrl = "https://lzy-cache.internal/api/lanzou?url=" + encodeURIComponent(shareUrl) + (pwd ? "&pwd=" + encodeURIComponent(pwd) : "");
+  const memHit = memCacheGet(cacheUrl);
+  if (memHit) {
+    return json(memHit, 200, CACHE_TTL);
+  }
+  const cacheKey = new Request(cacheUrl, { method: "GET" });
   const cache = (typeof caches !== "undefined" && caches && caches.default) ? caches.default : null;
   if (cache) {
-    try { const hit = await cache.match(cacheKey); if (hit) return hit; } catch (e) {}
+    try {
+      const hit = await cache.match(cacheKey);
+      if (hit) {
+        // 把边缘缓存里的结果同步一份到当前隔离实例内存，下一次直接命中
+        try { const j = await hit.clone().json(); if (j && j.code === 200) memCacheSet(cacheUrl, j); } catch (e) {}
+        return hit;
+      }
+    } catch (e) {}
   }
 
   let result;
@@ -512,6 +562,7 @@ export async function onRequestGet(context) {
       fileInfo: { fileName: result.name || "", filesize: result.filesize || "" },
     },
   };
+  memCacheSet(cacheUrl, payload);
   const resp = json(payload, 200, CACHE_TTL);
   if (cache) {
     try { await cache.put(cacheKey, resp.clone()); } catch (e) {}

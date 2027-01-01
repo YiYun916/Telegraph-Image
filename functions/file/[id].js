@@ -1,10 +1,12 @@
 import {
     LABEL,
+    getMetadata,
     getOrCreateMetadata,
     isBlocked,
     isWhitelisted,
     putMetadata,
 } from "../utils/metadata.js";
+import { unavailableResponse } from "../utils/unavailable-page.js";
 import { isShortUrlsEnabled, looksLikeShortId, resolveShortId } from "../utils/shortlink.js";
 import { getServingProvider } from "../storage/index.js";
 import { getModerationProvider } from "../moderation/index.js";
@@ -27,13 +29,35 @@ export async function onRequest(context) {
     }
 
     const fileId = await resolveRequestedId(env, params.id);
+    const isAdmin = request.headers.get('Referer')?.includes(`${url.origin}/admin`);
+
+    // Read metadata first: deleted or blocked files should never touch upstream
+    // bandwidth, and shared links get the friendly 404 warning page instead of
+    // a raw error/redirect.
+    let metadata = null;
+    if (env.img_url) {
+        metadata = await getMetadata(env, fileId);
+
+        if (metadata?.Deleted) {
+            return unavailableResponse(request, env, url, 404);
+        }
+        if (!isAdmin && metadata && isBlocked(metadata)) {
+            return unavailableResponse(request, env, url, 404);
+        }
+    }
+
     const response = await getServingProvider(fileId).fetchFile(env, request, url, fileId);
 
-    // If the response is OK, proceed with further checks
-    if (!response.ok) return response;
+    // Missing upstream file (deleted at source, bad id, expired Bot API path):
+    // show the same friendly warning page rather than a bare 404.
+    if (!response.ok) {
+        if (response.status === 404 || response.status === 410) {
+            return unavailableResponse(request, env, url, 404);
+        }
+        return response;
+    }
 
-    // Allow the admin page to directly view the image
-    const isAdmin = request.headers.get('Referer')?.includes(`${url.origin}/admin`);
+    // Allow the admin page to directly view the image (including blocked previews)
     if (isAdmin) {
         return withFileHeaders(response, fileId);
     }
@@ -44,15 +68,15 @@ export async function onRequest(context) {
         return withFileHeaders(response, fileId);  // Directly return image response, terminate execution
     }
 
-    const metadata = await getOrCreateMetadata(env, fileId);
+    if (!metadata) {
+        metadata = await getOrCreateMetadata(env, fileId);
+    }
 
     // Handle based on ListType and Label
     if (isWhitelisted(metadata)) {
         return withFileHeaders(response, fileId);
     } else if (isBlocked(metadata)) {
-        const referer = request.headers.get('Referer');
-        const redirectUrl = referer ? "https://static-res.pages.dev/teleimage/img-block-compressed.png" : `${url.origin}/block-img.html`;
-        return Response.redirect(redirectUrl, 302);
+        return unavailableResponse(request, env, url, 404);
     }
 
     // Check if WhiteList_Mode is enabled
@@ -64,7 +88,7 @@ export async function onRequest(context) {
     const moderationResult = await moderateFile(env, url, fileId, metadata, response);
     if (moderationResult.blocked) {
         await putMetadata(env, fileId, metadata);
-        return Response.redirect(`${url.origin}/block-img.html`, 302);
+        return unavailableResponse(request, env, url, 404);
     }
 
     // Only save metadata if content is not adult content

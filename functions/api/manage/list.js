@@ -16,7 +16,8 @@ export async function onRequest(context) {
 
   return jsonResponse({
     ...value,
-    // Hide internal bookkeeping keys (short links, caches) from the file list
-    keys: value.keys.filter(key => !isInternalKey(key.name)),
+    // Hide internal bookkeeping keys (short links, caches) and deleted-file
+    // tombstones from the file list
+    keys: value.keys.filter(key => !isInternalKey(key.name) && !key.metadata?.Deleted),
   });
 }

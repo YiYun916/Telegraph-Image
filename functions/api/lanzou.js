@@ -12,10 +12,22 @@ const LANZOU_BASES = [
   "https://www.lanzoum.com",
   "https://www.lanzouw.com",
   "https://www.lanzouy.com",
-  "https://www.lanzouu.com",
   "https://www.lanzoui.com",
+  "https://www.lanzouu.com",
+  "https://www.lanzouq.com",
+  "https://www.lanzouo.com",
+  "https://www.lanzoue.com",
   "https://www.lanzouf.com",
   "https://www.lanzouj.com",
+  "https://www.lanzoup.com",
+  "https://www.lanzouv.com",
+  "https://www.lanzouz.com",
+  "https://www.lanzouh.com",
+  "https://www.lanzoua.com",
+  "https://www.lanzn.com",
+  "https://w1.lanzn.com",
+  "https://wwi.lanzn.com",
+  "https://wwa.lanzn.com",
 ];
 
 const ACW_POS = [15, 35, 29, 24, 33, 16, 1, 38, 10, 9, 19, 31, 40, 27, 22, 23, 25, 13, 6, 11, 39, 18, 20, 8, 14, 21, 32, 26, 2, 30, 7, 4, 17, 5, 3, 28, 34, 37, 12, 36];
@@ -457,14 +469,14 @@ function parseLanzou(shareUrl, pwd) {
   try { originalOrigin = new URL(shareUrl).origin; } catch (e) {}
   const bases = [];
   // 原域名可能正好是拥堵/503 的节点，放到候选里一起竞争；常用镜像优先
-  const FAST_BASES = ["https://www.lanzoui.com", "https://www.lanzouy.com", "https://www.lanzoum.com", "https://www.lanzouw.com", "https://www.lanzoux.com"];
+  const FAST_BASES = ["https://www.lanzouy.com", "https://www.lanzoum.com", "https://www.lanzoux.com", "https://www.lanzouw.com", "https://www.lanzoui.com", "https://www.lanzouq.com", "https://www.lanzouo.com"];
   for (const b of FAST_BASES) if (bases.indexOf(b) === -1) bases.push(b);
   for (const b of LANZOU_BASES) if (bases.indexOf(b) === -1) bases.push(b);
   if (originalOrigin && /lanzou|lanzo[a-z]*|lanzn/i.test(originalOrigin) && bases.indexOf(originalOrigin) === -1) bases.push(originalOrigin);
   let lastMsg = "";
   let idx = 0;
   return new Promise(function (resolve, reject) {
-    let done = false, active = 0, launched = 0;
+    let done = false, active = 0, launched = 0, cancelHits = 0;
     function finishErr(msg, fatal) {
       if (done) return;
       if (fatal) { done = true; reject(new Error(msg)); return; }
@@ -487,8 +499,15 @@ function parseLanzou(shareUrl, pwd) {
         if (done) return;
         const msg = e && e.message ? e.message : String(e);
         lastMsg = msg || lastMsg;
-        if (/分享密码/.test(msg) || /文件取消分享|获取文件标识|无法解析下载页面/.test(msg)) {
+        if (/分享密码|提取码错误|密码错误|密码不正确/.test(msg)) {
           done = true; reject(new Error(msg)); return;
+        }
+        // 单个镜像偶尔会返回带缓存的“文件取消分享了”，不立刻下结论：再换一条确认，两条都说取消才判定失效
+        if (/文件取消分享|来晚啦/.test(msg)) {
+          cancelHits++;
+          if (cancelHits >= 2) { done = true; reject(new Error("文件取消分享了")); return; }
+          if (idx < bases.length && Date.now() <= deadline - 1200) { launch(); return; }
+          finishErr(lastMsg, false); return;
         }
         if (idx < bases.length && Date.now() <= deadline - 1200) launch();
         else finishErr(lastMsg, false);

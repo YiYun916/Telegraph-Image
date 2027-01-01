@@ -4,413 +4,487 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<title>图床管理后台 · Telegraph-Image</title>
+<title>文件管理 - 云禾图床管理中心</title>
 <link rel="icon" type="image/x-icon" href="/favicon.ico">
 <style>
 :root {
-  --ink: #0f172a;
-  --body: #475569;
+  --bg: #f8fafc;
+  --panel: #ffffff;
+  --panel-2: #f8fafc;
+  --border: #e2e8f0;
+  --border-soft: #f1f5f9;
+  --text: #0f172a;
+  --text-2: #475569;
   --muted: #94a3b8;
-  --line: #e6ebf2;
-  --surface: #ffffff;
-  --canvas: #f4f7fb;
-  --accent: #4f46e5;
-  --accent-2: #0ea5e9;
-  --green: #10b981;
-  --red: #ef4444;
-  --amber: #f59e0b;
-  --shadow-sm: 0 1px 2px rgba(15, 23, 42, .04);
-  --shadow-md: 0 12px 32px -16px rgba(15, 23, 42, .18);
-  --shadow-lg: 0 30px 70px -30px rgba(15, 23, 42, .32);
+  --hover: #f8fafc;
+  --primary: #4f46e5;
+  --primary-hover: #4338ca;
+  --primary-soft: #eef2ff;
+  --primary-soft-hover: #e0e7ff;
+  --shadow: 0 1px 2px rgba(15, 23, 42, .04);
+  --radius: 12px;
+}
+body.dark {
+  color-scheme: dark;
+  --bg: #0f172a;
+  --panel: #111c33;
+  --panel-2: #0b1528;
+  --border: #1e293b;
+  --border-soft: #1e293b;
+  --text: #e2e8f0;
+  --text-2: #94a3b8;
+  --muted: #64748b;
+  --hover: rgba(148, 163, 184, .07);
+  --primary: #818cf8;
+  --primary-hover: #a5b4fc;
+  --primary-soft: rgba(99, 102, 241, .16);
+  --primary-soft-hover: rgba(99, 102, 241, .24);
+  --shadow: 0 1px 2px rgba(0, 0, 0, .25);
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html { min-height: 100%; }
 body {
-  margin: 0; min-height: 100vh; color: var(--body);
-  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", "PingFang SC",
+  margin: 0; min-height: 100vh; color: var(--text-2); background: var(--bg);
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", "PingFang SC",
     "HarmonyOS Sans SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
-  background: var(--canvas);
+  font-size: 14px; line-height: 1.5;
   -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale;
 }
-body::before {
-  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
-  background:
-    radial-gradient(900px 480px at 4% -8%, #e0e7ff 0%, transparent 60%),
-    radial-gradient(760px 420px at 100% 0%, #dbeafe 0%, transparent 58%),
-    linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%);
-}
-button, input { font-family: inherit; }
+button, input, select { font-family: inherit; font-size: inherit; }
 button { cursor: pointer; }
-a { color: inherit; }
+a { color: inherit; text-decoration: none; }
+svg { display: block; }
 
-/* ---------- top bar ---------- */
-.topbar {
-  position: sticky; top: 0; z-index: 30;
-  border-bottom: 1px solid rgba(226, 232, 240, .75);
-  background: rgba(255, 255, 255, .76);
-  -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px);
+/* ---------- sidebar ---------- */
+.sidebar {
+  position: fixed; inset: 0 auto 0 0; z-index: 60; width: 240px;
+  display: flex; flex-direction: column; background: var(--panel);
+  border-right: 1px solid var(--border);
+  transition: width .2s ease, transform .22s ease;
 }
-.topbar-inner {
-  max-width: 1280px; margin: 0 auto; padding: 12px 24px;
-  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+.sidebar-head {
+  height: 56px; flex: none; padding: 0 16px; display: flex; align-items: center;
+  border-bottom: 1px solid var(--border);
 }
-.brand { display: flex; align-items: center; gap: 12px; min-width: 0; text-decoration: none; }
-.brand-mark {
-  width: 40px; height: 40px; flex: none; border-radius: 12px; color: #fff;
-  background: linear-gradient(135deg, #6366f1 0%, #3b82f6 55%, #0ea5e9 100%);
-  display: flex; align-items: center; justify-content: center;
-  box-shadow: 0 12px 22px -12px rgba(79, 70, 229, .75);
+.brand { display: flex; align-items: center; gap: 8px; min-width: 0; color: var(--text); font-size: 14.5px; font-weight: 700; }
+.brand svg { width: 22px; height: 22px; flex: none; color: var(--primary); }
+.brand span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sidebar-nav { flex: 1; padding: 10px 10px; display: flex; flex-direction: column; gap: 2px; overflow-y: auto; }
+.nav-item {
+  width: 100%; height: 36px; padding: 0 10px; border: 0; border-radius: 8px; background: transparent;
+  display: flex; align-items: center; gap: 9px; color: var(--text-2); font-size: 13px; font-weight: 500;
+  text-align: left; white-space: nowrap; transition: background .15s, color .15s;
 }
-.brand-mark svg { width: 21px; height: 21px; }
-.brand-copy { min-width: 0; }
-.brand-copy strong { display: block; color: var(--ink); font-size: 15px; font-weight: 800; letter-spacing: -.01em; white-space: nowrap; }
-.brand-copy span { display: block; margin-top: 1px; color: var(--muted); font-size: 10.5px; font-weight: 600; letter-spacing: .04em; }
-.top-actions { display: flex; align-items: center; gap: 8px; flex: none; }
-.top-btn, .icon-btn {
-  height: 36px; border-radius: 10px; border: 1px solid var(--line); background: #fff;
-  color: #334155; font-size: 12px; font-weight: 700; text-decoration: none;
-  display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 0 12px;
-  box-shadow: var(--shadow-sm); transition: border-color .15s, color .15s, background .15s, transform .15s;
-}
-.top-btn:hover, .icon-btn:hover { border-color: #c7d2fe; color: #4338ca; background: #f8faff; transform: translateY(-1px); }
-.icon-btn { width: 36px; padding: 0; }
-.icon-btn svg, .top-btn svg { width: 15px; height: 15px; }
-.top-btn.danger:hover { border-color: #fecaca; color: #dc2626; background: #fff5f5; }
+.nav-item svg { width: 17px; height: 17px; flex: none; opacity: .85; }
+.nav-item:hover { background: var(--hover); color: var(--text); }
+.nav-item.active { background: var(--primary-soft); color: var(--primary); font-weight: 600; }
+.nav-item.active svg { opacity: 1; }
+.sidebar-foot { padding: 10px; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 2px; }
+.user-btn { justify-content: flex-start; }
+.user-btn .chev { margin-left: auto; width: 14px; height: 14px; opacity: .6; }
+.sidebar-mask { position: fixed; inset: 0; z-index: 55; display: none; background: rgba(15, 23, 42, .45); }
+.sidebar-mask.show { display: block; }
 
-/* ---------- layout ---------- */
-.wrap { max-width: 1280px; margin: 0 auto; padding: 30px 24px 56px; }
-.page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 22px; }
-.page-head h1 { margin: 0; color: var(--ink); font-size: 28px; font-weight: 800; letter-spacing: -.03em; }
-.page-head p { margin: 6px 0 0; font-size: 13px; color: #64748b; }
-.page-actions { display: flex; gap: 8px; }
+/* collapsed desktop sidebar */
+.app.collapsed .sidebar { width: 64px; }
+.app.collapsed .sidebar-head { padding: 0; justify-content: center; }
+.app.collapsed .brand span,
+.app.collapsed .nav-item span,
+.app.collapsed .user-btn .chev { display: none; }
+.app.collapsed .sidebar-nav,
+.app.collapsed .sidebar-foot { padding: 10px 8px; }
+.app.collapsed .nav-item { padding: 0; justify-content: center; gap: 0; }
+.app.collapsed .main { margin-left: 64px; }
+
+/* ---------- main / navbar ---------- */
+.main { margin-left: 240px; min-height: 100vh; display: flex; flex-direction: column; transition: margin-left .2s ease; }
+.navbar {
+  position: sticky; top: 0; z-index: 40; height: 56px; flex: none; padding: 0 20px;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  background: var(--panel); border-bottom: 1px solid var(--border);
+}
+.navbar-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.navbar-title { display: flex; align-items: center; gap: 8px; color: var(--text); font-size: 15px; font-weight: 600; white-space: nowrap; }
+.navbar-title svg { width: 18px; height: 18px; color: var(--primary); }
+.navbar-right { display: flex; align-items: center; gap: 8px; flex: none; }
+.icon-btn {
+  width: 32px; height: 32px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: var(--text-2);
+  display: inline-flex; align-items: center; justify-content: center; transition: background .15s, color .15s;
+}
+.icon-btn:hover { background: var(--hover); color: var(--text); }
+.icon-btn svg { width: 18px; height: 18px; }
+
+/* ---------- buttons ---------- */
 .btn {
-  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
-  height: 38px; padding: 0 15px; border-radius: 11px; border: 1px solid transparent;
-  font-size: 12.5px; font-weight: 700; transition: transform .15s, box-shadow .15s, background .15s, border-color .15s, color .15s;
+  height: 34px; padding: 0 12px; border-radius: 8px; border: 1px solid transparent; background: transparent;
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px; white-space: nowrap;
+  font-size: 12.5px; font-weight: 600; color: var(--text-2);
+  transition: background .15s, border-color .15s, color .15s, opacity .15s;
 }
-.btn svg { width: 14px; height: 14px; }
-.btn-primary { background: linear-gradient(135deg, #4f46e5, #2563eb); color: #fff; box-shadow: 0 12px 22px -12px rgba(37, 99, 235, .65); }
-.btn-primary:hover { transform: translateY(-1px); box-shadow: 0 16px 26px -12px rgba(37, 99, 235, .7); }
-.btn-ghost { background: #fff; border-color: var(--line); color: #334155; box-shadow: var(--shadow-sm); }
-.btn-ghost:hover { border-color: #c7d2fe; color: #4338ca; background: #f8faff; }
-.btn-danger { background: #fff; border-color: #fecaca; color: #dc2626; }
-.btn-danger:hover { background: #fef2f2; border-color: #fca5a5; }
-.btn:disabled { opacity: .55; cursor: not-allowed; transform: none; }
+.btn svg { width: 15px; height: 15px; flex: none; }
+.btn-primary { background: var(--primary); color: #fff; }
+.btn-primary:hover { background: var(--primary-hover); }
+body.dark .btn-primary { color: #0f172a; }
+.btn-outline { background: var(--panel); border-color: var(--border); color: var(--text-2); }
+.btn-outline:hover { background: var(--hover); color: var(--text); }
+.btn-sm { height: 30px; padding: 0 10px; font-size: 12px; }
+.btn:disabled { opacity: .5; cursor: not-allowed; }
 
-/* ---------- stats ---------- */
-.stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 20px; }
-.stat-card {
-  display: flex; align-items: center; gap: 13px; padding: 16px 17px;
-  background: rgba(255, 255, 255, .9); border: 1px solid rgba(255, 255, 255, .95);
-  border-radius: 18px; box-shadow: var(--shadow-md);
+/* soft buttons (table actions) */
+.soft {
+  height: 24px; padding: 0 8px; border: 0; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center;
+  font-size: 11.5px; font-weight: 600; white-space: nowrap; transition: filter .12s, background .12s;
 }
-.stat-icon {
-  width: 42px; height: 42px; flex: none; border-radius: 12px; display: flex; align-items: center; justify-content: center;
-}
-.stat-icon svg { width: 20px; height: 20px; }
-.stat-icon.indigo { color: #4f46e5; background: #eef2ff; }
-.stat-icon.emerald { color: #059669; background: #ecfdf5; }
-.stat-icon.rose { color: #e11d48; background: #fff1f2; }
-.stat-icon.sky { color: #0284c7; background: #f0f9ff; }
-.stat-card .label { display: block; color: #64748b; font-size: 11.5px; font-weight: 600; }
-.stat-card .value { display: block; margin-top: 2px; color: var(--ink); font-size: 21px; font-weight: 800; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.soft:hover { filter: brightness(.96); }
+body.dark .soft:hover { filter: brightness(1.18); }
+.soft-indigo { background: #eef2ff; color: #4f46e5; }
+.soft-green { background: #ecfdf5; color: #059669; }
+.soft-amber { background: #fffbeb; color: #d97706; }
+.soft-rose { background: #fff1f2; color: #e11d48; }
+.soft-neutral { background: #f1f5f9; color: #475569; }
+body.dark .soft-indigo { background: rgba(99, 102, 241, .18); color: #a5b4fc; }
+body.dark .soft-green { background: rgba(16, 185, 129, .16); color: #6ee7b7; }
+body.dark .soft-amber { background: rgba(245, 158, 11, .16); color: #fcd34d; }
+body.dark .soft-rose { background: rgba(244, 63, 94, .16); color: #fda4af; }
+body.dark .soft-neutral { background: rgba(148, 163, 184, .14); color: #cbd5e1; }
 
-/* ---------- main panel ---------- */
-.panel {
-  background: rgba(255, 255, 255, .94); border: 1px solid rgba(255, 255, 255, .95);
-  border-radius: 22px; box-shadow: var(--shadow-lg); overflow: hidden;
+/* ---------- content ---------- */
+.content { flex: 1; padding: 20px; display: flex; flex-direction: column; gap: 16px; }
+.card {
+  background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius);
+  box-shadow: var(--shadow);
 }
-.toolbar {
-  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
-  padding: 16px 18px; border-bottom: 1px solid var(--line);
+.filter-form { padding: 12px; display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.field-group { display: flex; align-items: center; }
+.select, .input {
+  height: 34px; border: 1px solid var(--border); background: var(--panel); color: var(--text);
+  font-size: 13px; outline: none; transition: border-color .15s, box-shadow .15s;
 }
-.search-box { position: relative; flex: 1; min-width: 200px; max-width: 360px; }
-.search-box svg {
-  position: absolute; left: 12px; top: 50%; width: 15px; height: 15px; transform: translateY(-50%); color: #94a3b8; pointer-events: none;
+.select:focus, .input:focus { border-color: var(--primary); box-shadow: 0 0 0 2px rgba(79, 70, 229, .14); }
+.field-group .select {
+  border-radius: 8px 0 0 8px; padding: 0 26px 0 10px; width: 118px; color: var(--text-2);
+  border-right: 0; appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 9px center;
 }
-.search-box input {
-  width: 100%; height: 38px; padding: 0 12px 0 35px; border: 1px solid var(--line); border-radius: 11px;
-  background: #f8fafc; color: var(--ink); font-size: 13px; outline: none;
-  transition: border-color .15s, box-shadow .15s, background .15s;
+.field-group .input {
+  border-radius: 0 8px 8px 0; padding: 0 12px; width: 260px; max-width: 100%;
 }
-.search-box input::placeholder { color: #94a3b8; }
-.search-box input:focus { background: #fff; border-color: #a5b4fc; box-shadow: 0 0 0 3px rgba(99, 102, 241, .12); }
-.filters { display: inline-flex; gap: 2px; padding: 3px; border-radius: 11px; background: #eef2f7; }
-.filters button {
-  border: 0; background: transparent; border-radius: 8px; padding: 6px 12px;
-  color: #64748b; font-size: 11.5px; font-weight: 700; transition: background .15s, color .15s, box-shadow .15s;
-}
-.filters button:hover { color: var(--ink); }
-.filters button.active { background: #fff; color: var(--accent); box-shadow: 0 1px 3px rgba(15, 23, 42, .1); }
-.toolbar-spacer { flex: 1; }
-.bulk-bar {
-  display: none; align-items: center; gap: 8px; padding: 10px 18px;
-  background: #f5f3ff; border-bottom: 1px solid #ede9fe; flex-wrap: wrap;
-}
-.bulk-bar.show { display: flex; }
-.bulk-bar .bulk-count { color: #4338ca; font-size: 12px; font-weight: 700; margin-right: 4px; }
-.bulk-bar .btn { height: 32px; padding: 0 11px; font-size: 11.5px; border-radius: 9px; }
+.input::placeholder { color: var(--muted); }
+.filter-spacer { flex: 1; }
 
-/* ---------- list rows ---------- */
-.list { padding: 8px 10px; }
-.row {
-  display: flex; align-items: center; gap: 12px; padding: 10px;
-  border-radius: 14px; border: 1px solid transparent; transition: background .15s, border-color .15s;
+/* ---------- table card ---------- */
+.table-card { overflow: hidden; }
+.table-wrap { overflow-x: auto; }
+.data-table { width: 100%; min-width: 1040px; border-collapse: collapse; font-size: 13px; }
+.data-table th {
+  padding: 10px 12px; text-align: left; white-space: nowrap;
+  color: var(--text-2); font-size: 12px; font-weight: 600; background: var(--panel-2);
+  border-bottom: 1px solid var(--border);
 }
-.row:hover { background: #f8fafc; border-color: #edf1f7; }
-.row.selected { background: #f5f3ff; border-color: #ddd6fe; }
-.check {
-  width: 17px; height: 17px; flex: none; accent-color: var(--accent); cursor: pointer;
+.data-table td { padding: 10px 12px; border-bottom: 1px solid var(--border-soft); vertical-align: middle; }
+.data-table tbody tr:last-child td { border-bottom: 0; }
+.data-table tbody tr { transition: background .12s; }
+.data-table tbody tr:hover { background: var(--hover); }
+.data-table .col-check { width: 42px; padding-right: 4px; }
+.data-table .col-index { width: 54px; color: var(--muted); font-size: 12px; }
+.data-table .col-actions { width: 1%; white-space: nowrap; }
+.check { width: 16px; height: 16px; accent-color: var(--primary); cursor: pointer; vertical-align: middle; }
+.file-cell { display: flex; align-items: center; gap: 9px; min-width: 0; }
+.file-ico {
+  width: 28px; height: 28px; flex: none; border-radius: 7px; background: var(--primary-soft); color: var(--primary);
+  display: flex; align-items: center; justify-content: center; overflow: hidden;
 }
-.thumb {
-  position: relative; width: 56px; height: 56px; flex: none; border-radius: 13px; overflow: hidden;
-  background: #eef2ff; display: flex; align-items: center; justify-content: center; cursor: zoom-in;
-  box-shadow: inset 0 0 0 1px rgba(148, 163, 184, .18);
+.file-ico svg { width: 16px; height: 16px; }
+.file-ico img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.file-info { min-width: 0; max-width: 300px; }
+.file-title {
+  display: block; color: var(--text); font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  cursor: pointer;
 }
-.thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.thumb.video { background: linear-gradient(135deg, #e0f2fe, #dbeafe); color: #0284c7; }
-.thumb.file { background: linear-gradient(135deg, #f1f5f9, #e2e8f0); color: #64748b; }
-.thumb svg { width: 22px; height: 22px; }
-.thumb.fallback::after {
-  content: ""; position: absolute; inset: 0;
-  background: #eef2ff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236366f1' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3.5' y='4.5' width='17' height='15' rx='2.5'/%3E%3Ccircle cx='8.5' cy='9.5' r='1.4'/%3E%3Cpath d='M4.5 16l4.2-3.8a1.4 1.4 0 0 1 1.9 0l2.8 2.6 1.5-1.3a1.4 1.4 0 0 1 1.9 0l2.7 2.5'/%3E%3C/svg%3E") center/24px no-repeat;
+.file-title:hover { color: var(--primary); }
+.file-sub {
+  margin-top: 1px; color: var(--muted); font-size: 11px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 300px;
 }
-.row-main { flex: 1; min-width: 0; }
-.row-title {
-  display: flex; align-items: center; gap: 7px; min-width: 0;
-  color: var(--ink); font-size: 13px; font-weight: 700;
+.nowrap { white-space: nowrap; }
+.muted-text { color: var(--muted); font-size: 12px; white-space: nowrap; }
+.badge {
+  display: inline-flex; align-items: center; justify-content: center; height: 22px; padding: 0 8px;
+  border-radius: 6px; font-size: 11px; font-weight: 600; white-space: nowrap;
 }
-.row-title .name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.row-id {
-  margin-top: 3px; color: #94a3b8; font-size: 11px;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%;
-}
-.row-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
-.pill {
-  display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px; border-radius: 6px;
-  font-size: 10.5px; font-weight: 700; white-space: nowrap;
-}
-.pill.gray { color: #64748b; background: #f1f5f9; }
-.pill.blue { color: #0369a1; background: #e0f2fe; }
-.pill.green { color: #047857; background: #d1fae5; }
-.pill.red { color: #b91c1c; background: #fee2e2; }
-.pill.purple { color: #6d28d9; background: #ede9fe; }
-.row-actions { display: flex; align-items: center; gap: 6px; flex: none; flex-wrap: wrap; justify-content: flex-end; }
-.act {
-  height: 32px; padding: 0 10px; border-radius: 9px; border: 1px solid var(--line); background: #fff;
-  color: #475569; font-size: 11.5px; font-weight: 700; display: inline-flex; align-items: center; gap: 5px;
-  transition: border-color .15s, color .15s, background .15s, transform .15s;
-}
-.act svg { width: 13px; height: 13px; }
-.act:hover { border-color: #c7d2fe; color: #4338ca; background: #f8faff; transform: translateY(-1px); }
-.act.white:hover { border-color: #a7f3d0; color: #047857; background: #ecfdf5; }
-.act.block:hover { border-color: #fde68a; color: #b45309; background: #fffbeb; }
-.act.delete:hover { border-color: #fecaca; color: #dc2626; background: #fef2f2; }
-.act.icon-only { width: 32px; padding: 0; justify-content: center; }
+.row-actions { display: flex; align-items: center; gap: 4px; }
+.empty-cell { padding: 48px 16px !important; text-align: center; color: var(--muted); font-size: 13px; }
+.loading-cell { padding: 48px 16px !important; text-align: center; color: var(--muted); font-size: 13px; }
 
-/* ---------- states ---------- */
-.empty {
-  display: flex; flex-direction: column; align-items: center; justify-content: center;
-  padding: 70px 20px 80px; text-align: center;
+/* mobile list (matches rainbow pan cards) */
+.mobile-list { display: none; }
+.mobile-select-all {
+  display: flex; align-items: center; gap: 8px; padding: 10px 14px;
+  color: var(--muted); font-size: 13px; border-bottom: 1px solid var(--border);
 }
-.empty .empty-icon {
-  width: 68px; height: 68px; border-radius: 20px; background: #eef2ff; color: #6366f1;
-  display: flex; align-items: center; justify-content: center; margin-bottom: 14px;
+.mobile-item { display: flex; align-items: flex-start; gap: 10px; padding: 14px; border-bottom: 1px solid var(--border); transition: background .12s; }
+.mobile-item:last-child { border-bottom: 0; }
+.mobile-item .check { margin-top: 10px; flex: none; }
+.mobile-ico {
+  width: 40px; height: 40px; flex: none; border-radius: 9px; background: var(--primary-soft); color: var(--primary);
+  display: flex; align-items: center; justify-content: center; overflow: hidden;
 }
-.empty .empty-icon svg { width: 30px; height: 30px; }
-.empty strong { color: var(--ink); font-size: 14px; font-weight: 800; }
-.empty p { margin: 5px 0 0; color: var(--muted); font-size: 12px; }
-.skeleton-row { display: flex; align-items: center; gap: 12px; padding: 12px 10px; }
-.sk { background: linear-gradient(90deg, #eef2f7 25%, #f8fafc 37%, #eef2f7 63%); background-size: 400% 100%; animation: shimmer 1.4s ease infinite; border-radius: 8px; }
-.sk.thumb { width: 56px; height: 56px; border-radius: 13px; flex: none; }
-.sk.line { height: 10px; }
-@keyframes shimmer { 0% { background-position: 100% 50%; } 100% { background-position: 0 50%; } }
-.load-more-wrap { display: flex; justify-content: center; padding: 6px 16px 20px; }
-.load-more-wrap .btn { min-width: 140px; }
+.mobile-ico svg { width: 21px; height: 21px; }
+.mobile-ico img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.mobile-main { flex: 1; min-width: 0; }
+.mobile-name {
+  display: block; color: var(--text); font-size: 13.5px; font-weight: 500; line-height: 1.45;
+  word-break: break-all; cursor: pointer;
+}
+.mobile-name:hover { color: var(--primary); }
+.mobile-meta { margin-top: 4px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; color: var(--muted); font-size: 11.5px; }
+.mobile-actions { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 5px; }
 
-/* ---------- modal / lightbox ---------- */
+/* footer / pagination */
+.table-footer {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding: 12px 16px; border-top: 1px solid var(--border); color: var(--muted); font-size: 12.5px;
+}
+.footer-left { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.page-size {
+  height: 30px; padding: 0 24px 0 9px; border: 1px solid var(--border); border-radius: 7px; background: var(--panel);
+  color: var(--text-2); font-size: 12px; outline: none; appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 8px center;
+}
+.pagination { display: flex; align-items: center; gap: 4px; }
+.page-btn {
+  min-width: 30px; height: 30px; padding: 0 8px; border: 1px solid var(--border); border-radius: 7px; background: var(--panel);
+  color: var(--text-2); font-size: 12px; font-weight: 500; display: inline-flex; align-items: center; justify-content: center;
+  transition: background .12s, color .12s, border-color .12s;
+}
+.page-btn:hover:not(:disabled):not(.active) { background: var(--hover); color: var(--text); }
+.page-btn.active { background: var(--primary); border-color: var(--primary); color: #fff; font-weight: 600; }
+body.dark .page-btn.active { color: #0f172a; }
+.page-btn:disabled { opacity: .45; cursor: not-allowed; }
+.page-dots { color: var(--muted); padding: 0 3px; font-size: 12px; }
+
+/* dropdown */
+.dropdown { position: relative; }
+.dropdown-menu {
+  display: none; position: absolute; right: 0; top: calc(100% + 6px); z-index: 50; min-width: 160px; padding: 5px;
+  background: var(--panel); border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 12px 32px -12px rgba(15, 23, 42, .25);
+}
+.dropdown.open .dropdown-menu { display: block; }
+.dropdown-item {
+  width: 100%; height: 32px; padding: 0 9px; border: 0; border-radius: 7px; background: transparent;
+  display: flex; align-items: center; gap: 8px; color: var(--text-2); font-size: 12.5px; text-align: left;
+}
+.dropdown-item:hover { background: var(--hover); color: var(--text); }
+.dropdown-item.danger { color: #e11d48; }
+.dropdown-item svg { width: 15px; height: 15px; }
+
+/* ---------- modal / lightbox / toast ---------- */
 .overlay {
-  position: fixed; inset: 0; z-index: 80; display: none; align-items: center; justify-content: center;
-  padding: 20px; background: rgba(15, 23, 42, .55); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+  position: fixed; inset: 0; z-index: 90; display: none; align-items: center; justify-content: center; padding: 20px;
+  background: rgba(15, 23, 42, .5); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px);
 }
 .overlay.show { display: flex; }
 .modal {
-  width: 100%; max-width: 380px; padding: 22px; border-radius: 20px; background: #fff;
-  box-shadow: 0 40px 90px -30px rgba(0, 0, 0, .5); animation: pop .18s ease-out;
+  width: 100%; max-width: 420px; padding: 20px; border-radius: 14px; background: var(--panel);
+  border: 1px solid var(--border); box-shadow: 0 30px 70px -24px rgba(0, 0, 0, .45);
 }
-@keyframes pop { from { transform: scale(.96); opacity: 0; } to { transform: scale(1); opacity: 1; } }
-.modal-icon {
-  width: 44px; height: 44px; border-radius: 13px; background: #eef2ff; color: #4f46e5;
-  display: flex; align-items: center; justify-content: center; margin-bottom: 12px;
-}
-.modal-icon.danger { background: #fef2f2; color: #dc2626; }
-.modal-icon svg { width: 21px; height: 21px; }
-.modal h3 { margin: 0 0 6px; color: var(--ink); font-size: 16px; font-weight: 800; }
-.modal p { margin: 0; color: #64748b; font-size: 12.5px; line-height: 1.65; word-break: break-all; }
-.modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
-.modal-actions .btn { height: 36px; padding: 0 16px; }
-.lightbox-inner { max-width: min(92vw, 1100px); max-height: 90vh; position: relative; }
+.modal h3 { margin: 0 0 6px; color: var(--text); font-size: 16px; font-weight: 600; }
+.modal p { margin: 0; color: var(--text-2); font-size: 13px; line-height: 1.65; word-break: break-all; }
+.modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
+.lightbox-inner { max-width: min(92vw, 1100px); max-height: 90vh; }
 .lightbox-inner img, .lightbox-inner video {
-  max-width: 100%; max-height: 82vh; border-radius: 14px; display: block; margin: 0 auto;
+  max-width: 100%; max-height: 80vh; border-radius: 10px; display: block; margin: 0 auto;
   box-shadow: 0 30px 80px -20px rgba(0, 0, 0, .6); background: #0f172a;
 }
-.lightbox-cap {
-  margin-top: 12px; color: #e2e8f0; font-size: 12px; text-align: center;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; word-break: break-all;
-}
+.lightbox-cap { margin-top: 12px; color: #e2e8f0; font-size: 12px; text-align: center; word-break: break-all; }
 .lightbox-close {
-  position: fixed; top: 18px; right: 18px; width: 40px; height: 40px; border-radius: 50%;
-  border: 0; background: rgba(255, 255, 255, .16); color: #fff; display: flex; align-items: center; justify-content: center;
+  position: fixed; top: 18px; right: 18px; width: 38px; height: 38px; border-radius: 50%; border: 0;
+  background: rgba(255, 255, 255, .16); color: #fff; display: flex; align-items: center; justify-content: center;
 }
 .lightbox-close:hover { background: rgba(255, 255, 255, .28); }
 .lightbox-close svg { width: 18px; height: 18px; }
-
-/* ---------- toast ---------- */
 #toast {
-  position: fixed; left: 50%; bottom: 28px; z-index: 100; pointer-events: none;
-  transform: translateX(-50%) translateY(14px); opacity: 0;
-  padding: 10px 18px; border-radius: 999px; background: #0f172a; color: #fff;
-  font-size: 12.5px; font-weight: 600; box-shadow: 0 14px 34px -12px rgba(15, 23, 42, .6);
-  transition: opacity .2s, transform .2s;
+  position: fixed; left: 50%; top: 16px; z-index: 110; pointer-events: none;
+  transform: translateX(-50%) translateY(-10px); opacity: 0;
+  padding: 9px 14px; border-radius: 10px; background: var(--panel); color: var(--text);
+  border: 1px solid var(--border); box-shadow: 0 10px 30px -12px rgba(15, 23, 42, .3);
+  font-size: 13px; font-weight: 500; transition: opacity .18s, transform .18s;
 }
 #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
-@media (max-width: 960px) {
-  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .row { flex-wrap: wrap; align-items: flex-start; }
-  .row-main { flex: 1 1 0%; min-width: 0; }
-  .row-actions { width: 100%; justify-content: flex-start; padding-left: 29px; margin-top: 2px; }
+/* ---------- responsive ---------- */
+@media (max-width: 1024px) {
+  .sidebar { transform: translateX(-100%); box-shadow: 12px 0 40px -18px rgba(15, 23, 42, .25); }
+  .sidebar.open { transform: translateX(0); }
+  .main, .app.collapsed .main { margin-left: 0; }
+  .app.collapsed .sidebar { width: 240px; }
+  .app.collapsed .brand span,
+  .app.collapsed .nav-item span,
+  .app.collapsed .user-btn .chev { display: inline; }
+  .app.collapsed .sidebar-head { padding: 0 16px; justify-content: flex-start; }
+  .app.collapsed .sidebar-nav, .app.collapsed .sidebar-foot { padding: 10px; }
+  .app.collapsed .nav-item { padding: 0 10px; justify-content: flex-start; gap: 9px; }
+  .desktop-table { display: none; }
+  .mobile-list { display: block; }
+  .navbar { padding: 0 14px; }
+  .content { padding: 14px; }
+  .field-group { width: 100%; }
+  .field-group .input { flex: 1; width: auto; min-width: 0; }
+  .field-group .select { width: 108px; }
+  .filter-spacer { display: none; }
+  #refreshBtn { flex: none; width: 38px; padding: 0; }
 }
-@media (max-width: 640px) {
-  .topbar-inner { padding: 10px 16px; }
-  .brand-copy span { display: none; }
-  .wrap { padding: 22px 14px 44px; }
-  .page-head h1 { font-size: 23px; }
-  .stats { gap: 10px; }
-  .stat-card { padding: 13px; gap: 10px; border-radius: 15px; }
-  .stat-icon { width: 36px; height: 36px; border-radius: 10px; }
-  .stat-card .value { font-size: 18px; }
-  .toolbar { padding: 12px; gap: 8px; }
-  .search-box { max-width: none; flex-basis: 100%; }
-  .row { padding: 9px 7px; gap: 9px; }
-  .thumb { width: 48px; height: 48px; border-radius: 11px; }
-  .row-actions { padding-left: 26px; gap: 5px; }
-  .act { height: 30px; padding: 0 8px; font-size: 11px; }
-  .act svg { display: none; }
-  .act.icon-only svg { display: block; }
-  .act.icon-only { width: 30px; }
-  .top-btn { padding: 0 9px; }
-  .top-btn span { display: none; }
+@media (max-width: 520px) {
+  .navbar-title { font-size: 14px; }
+  .filter-form { padding: 10px; }
+  .filter-form .btn { flex: 1; }
+  .table-footer { padding: 12px; }
+  .file-sub { max-width: 220px; }
 }
 </style>
 </head>
 <body>
-<header class="topbar">
-  <div class="topbar-inner">
-    <a class="brand" href="/">
-      <span class="brand-mark" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.25" y="4.25" width="17.5" height="15.5" rx="3"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="M4 16.5l4.6-4.2a1.5 1.5 0 0 1 2 0l3.2 3 1.7-1.5a1.5 1.5 0 0 1 2 0l2.6 2.4"/></svg>
-      </span>
-      <span class="brand-copy">
-        <strong>图床管理后台</strong>
-        <span>Telegraph-Image Dashboard</span>
-      </span>
-    </a>
-    <div class="top-actions">
-      <a class="top-btn" href="/">
+<div class="app" id="app">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-head">
+      <a class="brand" href="./admin.html">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.5 18.5h9.2a4.3 4.3 0 0 0 .7-8.55A5.8 5.8 0 0 0 6.6 8.7a4.9 4.9 0 0 0 .9 9.8z"/></svg>
+        <span id="brandTitle">图床管理中心</span>
+      </a>
+    </div>
+    <nav class="sidebar-nav" aria-label="后台导航">
+      <a class="nav-item active" href="./admin.html">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 7.5A2 2 0 0 1 5.5 5.5h4l2 2.2h7a2 2 0 0 1 2 2v8.8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2V7.5z"/></svg>
+        <span>文件管理</span>
+      </a>
+      <a class="nav-item" href="/">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16.5V4.5m0 0L7.25 9.25M12 4.5l4.75 4.75M4 16.5v2.25A1.75 1.75 0 0 0 5.75 20.5h12.5A1.75 1.75 0 0 0 20 18.75V16.5"/></svg>
         <span>上传文件</span>
       </a>
-      <a class="icon-btn" href="https://github.com/cf-pages/Telegraph-Image" target="_blank" rel="noopener" aria-label="GitHub">
-        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5A11.5 11.5 0 0 0 .5 12a11.5 11.5 0 0 0 7.86 10.92c.58.1.79-.25.79-.55v-2.1c-3.2.7-3.88-1.4-3.88-1.4-.53-1.34-1.29-1.7-1.29-1.7-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.2 1.77 1.2 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.23-1.28-5.23-5.7 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .96-.3 3.15 1.18a10.9 10.9 0 0 1 5.74 0c2.18-1.48 3.14-1.18 3.14-1.18.63 1.59.23 2.76.12 3.05.74.81 1.18 1.84 1.18 3.1 0 4.43-2.69 5.4-5.25 5.69.41.36.78 1.06.78 2.14v3.17c0 .3.2.66.79.55A11.5 11.5 0 0 0 23.5 12A11.5 11.5 0 0 0 12 .5"/></svg>
+      <a class="nav-item" href="/" target="_blank" rel="noopener">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 10.5L12 4l8.5 6.5M5.5 9.5V19a1 1 0 0 0 1 1h11a1 1 0 0 0 1-1V9.5"/></svg>
+        <span>图床首页</span>
       </a>
-      <button class="top-btn danger" id="logoutBtn" type="button" hidden>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 20H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h3.5M15.5 16.5L20 12l-4.5-4.5M20 12H9"/></svg>
-        <span>退出登录</span>
+    </nav>
+    <div class="sidebar-foot">
+      <a class="nav-item" href="/" target="_blank" rel="noopener">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>
+        <span>访问网站</span>
+      </a>
+      <button class="nav-item user-btn" id="logoutBtn" type="button" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="10" r="3"/><path d="M6.5 18.2c1.4-2 3.3-3 5.5-3s4.1 1 5.5 3"/></svg>
+        <span>管理员</span>
+        <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 9l5 5 5-5"/></svg>
       </button>
     </div>
+  </aside>
+  <div class="sidebar-mask" id="sidebarMask"></div>
+
+  <div class="main">
+    <header class="navbar">
+      <div class="navbar-left">
+        <button class="icon-btn" id="sidebarToggle" type="button" aria-label="切换侧边栏">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9 4.5v15"/></svg>
+        </button>
+        <div class="navbar-title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 7.5A2 2 0 0 1 5.5 5.5h4l2 2.2h7a2 2 0 0 1 2 2v8.8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2V7.5z"/></svg>
+          <span>文件管理</span>
+        </div>
+      </div>
+      <div class="navbar-right">
+        <div class="dropdown" id="batchDropdown">
+          <button class="btn btn-outline btn-sm" id="batchBtn" type="button">
+            <span id="batchLabel">批量操作</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 9l5 5 5-5"/></svg>
+          </button>
+          <div class="dropdown-menu" id="batchMenu">
+            <button class="dropdown-item" type="button" data-bulk="white">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-2.8 8.4-7 10-4.2-1.6-7-5.5-7-10V6l7-3z"/><path d="M9 12l2 2 4-4.5"/></svg>
+              加入白名单
+            </button>
+            <button class="dropdown-item" type="button" data-bulk="block">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M6 6l12 12"/></svg>
+              加入黑名单
+            </button>
+            <button class="dropdown-item danger" type="button" data-bulk="delete">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.75 6.75h16.5M9 6.75V5A1.5 1.5 0 0 1 10.5 3.5h3A1.5 1.5 0 0 1 15 5v1.75M5.75 6.75l.8 12.1A2 2 0 0 0 8.55 20.7h6.9a2 2 0 0 0 2-1.85l.8-12.1"/></svg>
+              批量删除
+            </button>
+          </div>
+        </div>
+        <button class="icon-btn" id="themeToggle" type="button" aria-label="切换深浅色主题">
+          <svg id="themeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"></svg>
+        </button>
+      </div>
+    </header>
+
+    <main class="content">
+      <div class="card">
+        <form class="filter-form" id="filterForm">
+          <div class="field-group">
+            <select class="select" id="statusSelect" aria-label="状态筛选">
+              <option value="all">全部状态</option>
+              <option value="white">白名单</option>
+              <option value="block">黑名单</option>
+            </select>
+            <input class="input" id="searchInput" type="search" autocomplete="off" placeholder="搜索文件 ID 前缀">
+          </div>
+          <button class="btn btn-primary" type="submit">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+            搜索
+          </button>
+          <button class="btn btn-outline" id="resetBtn" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v6h6M20 20v-6h-6M5.6 15a7.5 7.5 0 0 0 12.3 1.5M18.4 9A7.5 7.5 0 0 0 6.1 7.5"/></svg>
+            重置
+          </button>
+          <span class="filter-spacer"></span>
+          <button class="btn btn-outline" id="refreshBtn" type="button" aria-label="刷新列表">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.9-3M4 5v3.5h3.5M4 13a8 8 0 0 0 14.9 3M20 19v-3.5h-3.5"/></svg>
+          </button>
+        </form>
+      </div>
+
+      <div class="card table-card">
+        <div class="table-wrap desktop-table">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th class="col-check"><input class="check" type="checkbox" id="checkAll" aria-label="全选当前页"></th>
+                <th class="col-index">序号</th>
+                <th>文件名</th>
+                <th>大小</th>
+                <th>格式</th>
+                <th>上传时间</th>
+                <th>状态</th>
+                <th class="col-actions">操作</th>
+              </tr>
+            </thead>
+            <tbody id="tbody"></tbody>
+          </table>
+        </div>
+
+        <div class="mobile-list" id="mobileList"></div>
+
+        <div class="table-footer">
+          <div class="footer-left">
+            <span id="totalText">共 0 个文件</span>
+            <select class="page-size" id="pageSizeSelect" aria-label="每页数量">
+              <option value="10">10 条/页</option>
+              <option value="20" selected>20 条/页</option>
+              <option value="50">50 条/页</option>
+              <option value="100">100 条/页</option>
+            </select>
+          </div>
+          <div class="pagination" id="pagination"></div>
+        </div>
+      </div>
+    </main>
   </div>
-</header>
+</div>
 
-<main class="wrap">
-  <div class="page-head">
-    <div>
-      <h1>图库管理</h1>
-      <p>查看、搜索和管理已上传到图床的文件</p>
-    </div>
-    <div class="page-actions">
-      <button class="btn btn-ghost" id="refreshBtn" type="button">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.9-3M4 5v3.5h3.5M4 13a8 8 0 0 0 14.9 3M20 19v-3.5h-3.5"/></svg>
-        <span>刷新</span>
-      </button>
-    </div>
-  </div>
-
-  <section class="stats" aria-label="概览">
-    <div class="stat-card">
-      <div class="stat-icon indigo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></svg></div>
-      <div><span class="label">已加载文件</span><strong class="value" id="statTotal">0</strong></div>
-    </div>
-    <div class="stat-card">
-      <div class="stat-icon emerald"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-2.8 8.4-7 10-4.2-1.6-7-5.5-7-10V6l7-3z"/><path d="M9 12l2 2 4-4.5"/></svg></div>
-      <div><span class="label">白名单</span><strong class="value" id="statWhite">0</strong></div>
-    </div>
-    <div class="stat-card">
-      <div class="stat-icon rose"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M6 6l12 12"/></svg></div>
-      <div><span class="label">黑名单</span><strong class="value" id="statBlock">0</strong></div>
-    </div>
-    <div class="stat-card">
-      <div class="stat-icon sky"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v6c0 1.66 3.58 3 8 3s8-1.34 8-3V6M4 12v6c0 1.66 3.58 3 8 3s8-1.34 8-3v-6"/></svg></div>
-      <div><span class="label">已用空间</span><strong class="value" id="statSize">0 B</strong></div>
-    </div>
-  </section>
-
-  <section class="panel">
-    <div class="toolbar">
-      <div class="search-box">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
-        <input id="searchInput" type="search" autocomplete="off" placeholder="按文件 ID 前缀搜索…" aria-label="搜索文件">
-      </div>
-      <div class="filters" id="filters" role="tablist" aria-label="筛选">
-        <button type="button" data-filter="all" class="active">全部</button>
-        <button type="button" data-filter="white">白名单</button>
-        <button type="button" data-filter="block">黑名单</button>
-      </div>
-      <span class="toolbar-spacer"></span>
-      <button class="btn btn-ghost" id="selectAllBtn" type="button">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="M8 12l2.7 2.7L16.2 9"/></svg>
-        <span>全选</span>
-      </button>
-    </div>
-
-    <div class="bulk-bar" id="bulkBar">
-      <span class="bulk-count" id="bulkCount">已选择 0 项</span>
-      <button class="btn btn-ghost" type="button" data-bulk="white">加入白名单</button>
-      <button class="btn btn-ghost" type="button" data-bulk="block">加入黑名单</button>
-      <button class="btn btn-danger" type="button" data-bulk="delete">删除记录</button>
-      <button class="btn btn-ghost" type="button" id="clearSelection">取消选择</button>
-    </div>
-
-    <div class="list" id="list"></div>
-
-    <div class="empty" id="empty" hidden>
-      <div class="empty-icon" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3.25" y="4.25" width="17.5" height="15.5" rx="3"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="M4 16.5l4.6-4.2a1.5 1.5 0 0 1 2 0l3.2 3 1.7-1.5a1.5 1.5 0 0 1 2 0l2.6 2.4"/></svg>
-      </div>
-      <strong id="emptyTitle">还没有上传记录</strong>
-      <p id="emptyDesc">上传文件后，记录会出现在这里</p>
-      <a class="btn btn-primary" href="/" style="margin-top:16px">去上传文件</a>
-    </div>
-
-    <div class="load-more-wrap">
-      <button class="btn btn-ghost" id="loadMoreBtn" type="button" hidden>加载更多</button>
-    </div>
-  </section>
-</main>
-
-<!-- 图片/视频预览 -->
 <div class="overlay" id="lightbox" role="dialog" aria-modal="true" aria-label="预览">
   <button class="lightbox-close" type="button" id="lightboxClose" aria-label="关闭预览">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
@@ -421,14 +495,12 @@ a { color: inherit; }
   </div>
 </div>
 
-<!-- 确认弹窗 -->
 <div class="overlay" id="confirmOverlay" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
   <div class="modal">
-    <div class="modal-icon" id="confirmIcon" aria-hidden="true"></div>
     <h3 id="confirmTitle">确认操作</h3>
     <p id="confirmMessage"></p>
     <div class="modal-actions">
-      <button class="btn btn-ghost" type="button" id="confirmCancel">取消</button>
+      <button class="btn btn-outline" type="button" id="confirmCancel">取消</button>
       <button class="btn btn-primary" type="button" id="confirmOk">确认</button>
     </div>
   </div>
@@ -440,401 +512,441 @@ a { color: inherit; }
 (function () {
   'use strict';
 
-  var PAGE_LIMIT = 100;
-  var rows = [];
-  var cursor = null;
-  var search = '';
-  var filter = 'all';
-  var selected = new Set();
-  var loading = false;
-  var searchTimer = null;
-
-  var listEl = document.getElementById('list');
-  var emptyEl = document.getElementById('empty');
-  var emptyTitle = document.getElementById('emptyTitle');
-  var emptyDesc = document.getElementById('emptyDesc');
-  var loadMoreBtn = document.getElementById('loadMoreBtn');
-  var searchInput = document.getElementById('searchInput');
-  var filtersEl = document.getElementById('filters');
-  var bulkBar = document.getElementById('bulkBar');
-  var bulkCount = document.getElementById('bulkCount');
-  var selectAllBtn = document.getElementById('selectAllBtn');
-  var logoutBtn = document.getElementById('logoutBtn');
-  var statTotal = document.getElementById('statTotal');
-  var statWhite = document.getElementById('statWhite');
-  var statBlock = document.getElementById('statBlock');
-  var statSize = document.getElementById('statSize');
-  var toast = document.getElementById('toast');
-  var toastTimer = null;
-
-  // ---------- icons ----------
+  var SERVER_LIMIT = 100;
   var ICONS = {
+    image: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><circle cx="8.5" cy="9.5" r="1.4"/><path d="M4.5 16l4.2-3.8a1.4 1.4 0 0 1 1.9 0l2.8 2.6 1.5-1.3a1.4 1.4 0 0 1 1.9 0l2.7 2.5"/></svg>',
+    video: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg>',
+    file: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg>',
+    sun: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M18.7 5.3l-1.4 1.4M6.7 17.3l-1.4 1.4"/></svg>',
+    moon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z"/></svg>',
     copy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11.5" height="11.5" rx="2.2"/><path d="M5.5 15.5H5a1.5 1.5 0 0 1-1.5-1.5V5A1.5 1.5 0 0 1 5 3.5h9A1.5 1.5 0 0 1 15.5 5v.5"/></svg>',
-    eye: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg>',
     shield: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-2.8 8.4-7 10-4.2-1.6-7-5.5-7-10V6l7-3z"/><path d="M9 12l2 2 4-4.5"/></svg>',
     ban: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M6 6l12 12"/></svg>',
     trash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.75 6.75h16.5M9 6.75V5A1.5 1.5 0 0 1 10.5 3.5h3A1.5 1.5 0 0 1 15 5v1.75M5.75 6.75l.8 12.1A2 2 0 0 0 8.55 20.7h6.9a2 2 0 0 0 2-1.85l.8-12.1"/></svg>',
-    play: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg>',
-    file: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg>',
-    alert: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4l9 16H3L12 4z"/><path d="M12 10v4M12 17.5h.01"/></svg>'
+    logout: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 20H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h3.5M15.5 16.5L20 12l-4.5-4.5M20 12H9"/></svg>'
   };
+
+  var state = {
+    rows: [], cursor: null, loading: false, serverSearch: '', statusFilter: 'all',
+    page: 1, pageSize: 20, selected: new Set()
+  };
+
+  var appEl = document.getElementById('app');
+  var sidebarEl = document.getElementById('sidebar');
+  var sidebarMask = document.getElementById('sidebarMask');
+  var tbody = document.getElementById('tbody');
+  var mobileList = document.getElementById('mobileList');
+  var checkAll = document.getElementById('checkAll');
+  var totalText = document.getElementById('totalText');
+  var pagination = document.getElementById('pagination');
+  var searchInput = document.getElementById('searchInput');
+  var statusSelect = document.getElementById('statusSelect');
+  var pageSizeSelect = document.getElementById('pageSizeSelect');
+  var batchBtn = document.getElementById('batchBtn');
+  var batchLabel = document.getElementById('batchLabel');
+  var batchDropdown = document.getElementById('batchDropdown');
+  var logoutBtn = document.getElementById('logoutBtn');
+  var toast = document.getElementById('toast');
+  var toastTimer = null;
 
   function escapeHtml(text) {
     return String(text == null ? '' : text).replace(/[&<>"']/g, function (ch) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
     });
   }
-
   function formatSize(bytes) {
     bytes = Number(bytes) || 0;
-    if (bytes <= 0) return '大小未知';
+    if (bytes <= 0) return '-';
     if (bytes < 1024) return bytes + ' B';
     if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
     if (bytes < 1024 * 1024 * 1024) return (bytes / 1024 / 1024).toFixed(2) + ' MB';
     return (bytes / 1024 / 1024 / 1024).toFixed(2) + ' GB';
   }
-
   function formatDate(ts) {
     ts = Number(ts) || 0;
-    if (!ts) return '';
+    if (!ts) return '-';
     var d = new Date(ts);
-    if (isNaN(d.getTime())) return '';
+    if (isNaN(d.getTime())) return '-';
     function p(n) { return n < 10 ? '0' + n : '' + n; }
     return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
   }
-
   function kindOf(name) {
     if (/\.(mp4|webm|mov|m4v|mkv)$/i.test(name)) return 'video';
     if (/\.(png|jpe?g|gif|webp|bmp|svg|avif)$/i.test(name)) return 'image';
     return 'file';
   }
-
+  function extOf(name) {
+    var m = String(name).match(/\.([a-z0-9]+)$/i);
+    return m ? m[1].toUpperCase() : 'FILE';
+  }
   function listTypeOf(meta) {
-    var value = meta && meta.ListType;
-    if (value === 'White') return 'white';
-    if (value === 'Block') return 'block';
+    var v = meta && meta.ListType;
+    if (v === 'White') return 'white';
+    if (v === 'Block') return 'block';
     return 'none';
   }
-
-  function fileUrl(name) {
-    return location.origin + '/file/' + encodeURIComponent(name);
-  }
-
   function shareUrl(row) {
     var meta = row.metadata || {};
     return location.origin + '/file/' + encodeURIComponent(meta.shortId || row.name);
   }
-
-  // ---------- toast ----------
+  function fileUrl(name) {
+    return '/file/' + encodeURIComponent(name);
+  }
   function showToast(message) {
     toast.textContent = message;
     toast.classList.add('show');
     clearTimeout(toastTimer);
     toastTimer = setTimeout(function () { toast.classList.remove('show'); }, 1900);
   }
-
-  // ---------- api ----------
-  function loginRedirect() {
-    window.location.href = './api/manage/login';
-  }
-
+  function loginRedirect() { window.location.href = './api/manage/login'; }
   function apiGet(path) {
     return fetch(path, { credentials: 'include', redirect: 'follow' }).then(function (res) {
-      if (res.status === 401) {
-        loginRedirect();
-        throw new Error('未登录');
-      }
+      if (res.status === 401) { loginRedirect(); throw new Error('未登录'); }
       if (!res.ok) throw new Error('请求失败（HTTP ' + res.status + '）');
       return res;
     });
   }
 
-  function loadList(reset) {
-    if (loading) return;
-    loading = true;
-    if (reset) {
-      rows = [];
-      cursor = null;
-      selected.clear();
-      renderSkeleton();
-    }
-    loadMoreBtn.disabled = true;
-    loadMoreBtn.textContent = '加载中…';
-
-    var query = './api/manage/list?limit=' + PAGE_LIMIT;
-    if (search.trim()) query += '&prefix=' + encodeURIComponent(search.trim());
-    if (!reset && cursor) query += '&cursor=' + encodeURIComponent(cursor);
-
-    apiGet(query).then(function (res) { return res.json(); }).then(function (result) {
-      var incoming = (result && result.keys) || [];
-      if (reset) rows = incoming; else rows = rows.concat(incoming);
-      cursor = result && result.list_complete ? null : (result && result.cursor) || null;
-      loading = false;
-      render();
-    }).catch(function (error) {
-      loading = false;
-      loadMoreBtn.disabled = false;
-      loadMoreBtn.hidden = true;
-      if (!/未登录/.test(error.message)) {
-        showToast(error.message || '加载失败');
-        if (!rows.length) {
-          emptyTitle.textContent = '加载失败';
-          emptyDesc.textContent = '请检查网络连接后重试';
-          emptyEl.hidden = false;
-          listEl.innerHTML = '';
-        }
-      }
-    });
+  // ---------- Theme / sidebar ----------
+  function applyTheme(theme) {
+    document.body.classList.toggle('dark', theme === 'dark');
+    document.getElementById('themeIcon').innerHTML = theme === 'dark' ? ICONS.sun : ICONS.moon;
+    try { localStorage.setItem('yh-admin-theme', theme); } catch (e) {}
   }
+  (function initTheme() {
+    var saved = 'light';
+    try { saved = localStorage.getItem('yh-admin-theme') || 'light'; } catch (e) {}
+    applyTheme(saved === 'dark' ? 'dark' : 'light');
+  })();
+  document.getElementById('themeToggle').addEventListener('click', function () {
+    applyTheme(document.body.classList.contains('dark') ? 'light' : 'dark');
+  });
 
-  // ---------- rendering ----------
-  function filteredRows() {
-    if (filter === 'all') return rows;
-    return rows.filter(function (row) { return listTypeOf(row.metadata || {}) === filter; });
+  function isMobile() { return window.matchMedia('(max-width: 1024px)').matches; }
+  function closeMobileSidebar() {
+    sidebarEl.classList.remove('open');
+    sidebarMask.classList.remove('show');
   }
-
-  function updateStats() {
-    var white = 0, block = 0, size = 0;
-    rows.forEach(function (row) {
-      var type = listTypeOf(row.metadata || {});
-      if (type === 'white') white++;
-      if (type === 'block') block++;
-      size += Number((row.metadata && row.metadata.fileSize) || 0);
-    });
-    statTotal.textContent = rows.length;
-    statWhite.textContent = white;
-    statBlock.textContent = block;
-    statSize.textContent = formatSize(size).replace('大小未知', '0 B');
-  }
-
-  function updateBulkBar() {
-    if (selected.size > 0) {
-      bulkBar.classList.add('show');
-      bulkCount.textContent = '已选择 ' + selected.size + ' 项';
+  try {
+    if (!isMobile() && localStorage.getItem('yh-admin-collapsed') === '1') appEl.classList.add('collapsed');
+  } catch (e) {}
+  document.getElementById('sidebarToggle').addEventListener('click', function () {
+    if (isMobile()) {
+      var open = sidebarEl.classList.toggle('open');
+      sidebarMask.classList.toggle('show', open);
     } else {
-      bulkBar.classList.remove('show');
+      var collapsed = appEl.classList.toggle('collapsed');
+      try { localStorage.setItem('yh-admin-collapsed', collapsed ? '1' : '0'); } catch (e) {}
     }
-    var visible = filteredRows();
-    var allSelected = visible.length > 0 && visible.every(function (row) { return selected.has(row.name); });
-    selectAllBtn.querySelector('span').textContent = allSelected ? '取消全选' : '全选';
-  }
+  });
+  sidebarMask.addEventListener('click', closeMobileSidebar);
+  window.addEventListener('resize', function () { if (!isMobile()) closeMobileSidebar(); });
 
-  function renderSkeleton() {
-    emptyEl.hidden = true;
-    var html = '';
-    for (var i = 0; i < 5; i++) {
-      html += '<div class="skeleton-row">' +
-        '<div class="sk thumb"></div>' +
-        '<div style="flex:1;min-width:0">' +
-          '<div class="sk line" style="width:' + (38 + (i % 3) * 12) + '%"></div>' +
-          '<div class="sk line" style="width:' + (58 + (i % 2) * 14) + '%;margin-top:9px;height:8px"></div>' +
-        '</div>' +
-        '<div class="sk line" style="width:140px;height:30px;border-radius:9px"></div>' +
-      '</div>';
-    }
-    listEl.innerHTML = html;
-    loadMoreBtn.hidden = true;
-    updateBulkBar();
-  }
-
-  function render() {
-    updateStats();
-    var visible = filteredRows();
-    loadMoreBtn.hidden = !cursor;
-    loadMoreBtn.disabled = false;
-    loadMoreBtn.textContent = '加载更多';
-
-    if (!visible.length) {
-      listEl.innerHTML = '';
-      emptyEl.hidden = false;
-      if (!rows.length) {
-        emptyTitle.textContent = search.trim() ? '没有匹配的记录' : '还没有上传记录';
-        emptyDesc.textContent = search.trim() ? '换个文件 ID 前缀试试' : '上传文件后，记录会出现在这里';
-      } else {
-        emptyTitle.textContent = '当前筛选下没有记录';
-        emptyDesc.textContent = '换一个筛选条件看看';
-      }
-      updateBulkBar();
-      return;
-    }
-
-    emptyEl.hidden = true;
-    var html = visible.map(function (row) {
-      var name = row.name || '';
-      var meta = row.metadata || {};
-      var kind = kindOf(name);
-      var type = listTypeOf(meta);
-      var title = meta.fileName || name;
-      var isSelected = selected.has(name);
-      var thumb;
-      if (kind === 'video') {
-        thumb = '<div class="thumb video" data-action="preview" data-name="' + escapeHtml(name) + '" title="点击预览">' + ICONS.play + '</div>';
-      } else if (kind === 'image') {
-        thumb = '<div class="thumb" data-action="preview" data-name="' + escapeHtml(name) + '" title="点击预览">' +
-          '<img loading="lazy" alt="" src="/file/' + encodeURIComponent(name) + '" onerror="this.style.display=\'none\';this.parentNode.classList.add(\'fallback\')"></div>';
-      } else {
-        thumb = '<div class="thumb file" data-action="preview" data-name="' + escapeHtml(name) + '" title="点击预览">' + ICONS.file + '</div>';
-      }
-
-      var metaPills = '<span class="pill ' + (kind === 'video' ? 'blue' : 'gray') + '">' +
-        (kind === 'video' ? '视频' : kind === 'image' ? '图片' : '文件') + '</span>';
-      if (Number(meta.fileSize) > 0) metaPills += '<span class="pill gray">' + escapeHtml(formatSize(meta.fileSize)) + '</span>';
-      if (type === 'white') metaPills += '<span class="pill green">白名单</span>';
-      if (type === 'block') metaPills += '<span class="pill red">黑名单</span>';
-      if (meta.shortId) metaPills += '<span class="pill purple">短链 ' + escapeHtml(meta.shortId) + '</span>';
-      var timeText = formatDate(meta.TimeStamp);
-      if (timeText) metaPills += '<span class="pill gray">' + escapeHtml(timeText) + '</span>';
-
-      return '<div class="row' + (isSelected ? ' selected' : '') + '" data-name="' + escapeHtml(name) + '">' +
-        '<input class="check" type="checkbox" aria-label="选择 ' + escapeHtml(title) + '"' + (isSelected ? ' checked' : '') + '>' +
-        thumb +
-        '<div class="row-main">' +
-          '<div class="row-title"><span class="name">' + escapeHtml(title) + '</span></div>' +
-          '<div class="row-id">' + escapeHtml(name) + '</div>' +
-          '<div class="row-meta">' + metaPills + '</div>' +
-        '</div>' +
-        '<div class="row-actions">' +
-          '<button class="act" type="button" data-action="copy" title="复制链接">' + ICONS.copy + '<span>复制链接</span></button>' +
-          '<button class="act white" type="button" data-action="white" title="加入白名单">' + ICONS.shield + '<span>白名单</span></button>' +
-          '<button class="act block" type="button" data-action="block" title="加入黑名单">' + ICONS.ban + '<span>黑名单</span></button>' +
-          '<button class="act delete icon-only" type="button" data-action="delete" title="删除记录" aria-label="删除记录">' + ICONS.trash + '</button>' +
-        '</div>' +
-      '</div>';
-    }).join('');
-    listEl.innerHTML = html;
-    updateBulkBar();
-  }
-
-  // ---------- confirm modal ----------
+  // ---------- Confirm modal ----------
   var confirmOverlay = document.getElementById('confirmOverlay');
   var confirmTitle = document.getElementById('confirmTitle');
   var confirmMessage = document.getElementById('confirmMessage');
-  var confirmIcon = document.getElementById('confirmIcon');
-  var confirmOkBtn = document.getElementById('confirmOk');
-  var confirmCancelBtn = document.getElementById('confirmCancel');
+  var confirmOk = document.getElementById('confirmOk');
+  var confirmCancel = document.getElementById('confirmCancel');
   var confirmResolver = null;
-
-  function askConfirm(options) {
+  function askConfirm(opts) {
     return new Promise(function (resolve) {
       confirmResolver = resolve;
-      confirmTitle.textContent = options.title || '确认操作';
-      confirmMessage.textContent = options.message || '';
-      confirmOkBtn.textContent = options.confirmText || '确认';
-      confirmOkBtn.className = 'btn ' + (options.danger ? 'btn-danger' : 'btn-primary');
-      confirmIcon.className = 'modal-icon' + (options.danger ? ' danger' : '');
-      confirmIcon.innerHTML = options.danger ? ICONS.trash : ICONS.shield;
+      confirmTitle.textContent = opts.title || '确认操作';
+      confirmMessage.textContent = opts.message || '';
+      confirmOk.textContent = opts.confirmText || '确认';
+      confirmOk.className = 'btn ' + (opts.danger ? 'btn-primary' : 'btn-primary');
+      confirmOk.style.background = opts.danger ? '#e11d48' : '';
+      confirmOk.style.color = '#fff';
       confirmOverlay.classList.add('show');
     });
   }
-
   function closeConfirm(result) {
     confirmOverlay.classList.remove('show');
-    if (confirmResolver) {
-      var resolve = confirmResolver;
-      confirmResolver = null;
-      resolve(result);
-    }
+    confirmOk.style.background = '';
+    if (confirmResolver) { var r = confirmResolver; confirmResolver = null; r(result); }
   }
-  confirmOkBtn.addEventListener('click', function () { closeConfirm(true); });
-  confirmCancelBtn.addEventListener('click', function () { closeConfirm(false); });
-  confirmOverlay.addEventListener('click', function (event) {
-    if (event.target === confirmOverlay) closeConfirm(false);
-  });
+  confirmOk.addEventListener('click', function () { closeConfirm(true); });
+  confirmCancel.addEventListener('click', function () { closeConfirm(false); });
+  confirmOverlay.addEventListener('click', function (e) { if (e.target === confirmOverlay) closeConfirm(false); });
 
-  // ---------- lightbox ----------
+  // ---------- Lightbox ----------
   var lightbox = document.getElementById('lightbox');
   var lightboxMedia = document.getElementById('lightboxMedia');
   var lightboxCap = document.getElementById('lightboxCap');
-
   function openPreview(name) {
     var kind = kindOf(name);
-    if (kind === 'video') {
-      lightboxMedia.innerHTML = '<video controls autoplay playsinline src="/file/' + encodeURIComponent(name) + '"></video>';
-    } else if (kind === 'image') {
-      lightboxMedia.innerHTML = '<img src="/file/' + encodeURIComponent(name) + '" alt="">';
+    if (kind === 'image') {
+      lightboxMedia.innerHTML = '<img src="' + fileUrl(name) + '" alt="">';
+    } else if (kind === 'video') {
+      lightboxMedia.innerHTML = '<video controls autoplay playsinline src="' + fileUrl(name) + '"></video>';
     } else {
-      lightboxMedia.innerHTML = '';
       showToast('该文件类型不支持预览，请复制链接打开');
       return;
     }
     lightboxCap.textContent = name;
     lightbox.classList.add('show');
   }
-
   function closeLightbox() {
     lightbox.classList.remove('show');
     lightboxMedia.innerHTML = '';
   }
   document.getElementById('lightboxClose').addEventListener('click', closeLightbox);
-  lightbox.addEventListener('click', function (event) {
-    if (event.target === lightbox) closeLightbox();
-  });
-  document.addEventListener('keydown', function (event) {
-    if (event.key !== 'Escape') return;
+  lightbox.addEventListener('click', function (e) { if (e.target === lightbox) closeLightbox(); });
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape') return;
     if (lightbox.classList.contains('show')) closeLightbox();
     if (confirmOverlay.classList.contains('show')) closeConfirm(false);
+    closeBatchMenu();
   });
 
-  // ---------- copy ----------
+  // ---------- Clipboard ----------
   function copyText(text) {
     var done = function () { showToast('已复制到剪贴板'); };
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(text).then(done, function () { legacyCopy(text); done(); });
-    } else {
-      legacyCopy(text);
-      done();
-    }
+    } else { legacyCopy(text); done(); }
   }
   function legacyCopy(text) {
-    var textarea = document.createElement('textarea');
-    textarea.value = text;
-    textarea.style.position = 'fixed';
-    textarea.style.opacity = '0';
-    document.body.appendChild(textarea);
-    textarea.select();
+    var ta = document.createElement('textarea');
+    ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
     try { document.execCommand('copy'); } catch (e) {}
-    document.body.removeChild(textarea);
+    document.body.removeChild(ta);
   }
 
-  // ---------- row operations ----------
+  // ---------- List fetch / rendering ----------
+  function filteredRows() {
+    if (state.statusFilter === 'all') return state.rows;
+    return state.rows.filter(function (row) { return listTypeOf(row.metadata || {}) === state.statusFilter; });
+  }
+  function pageRows() {
+    var filtered = filteredRows();
+    var start = (state.page - 1) * state.pageSize;
+    return filtered.slice(start, start + state.pageSize);
+  }
   function findRow(name) {
-    for (var i = 0; i < rows.length; i++) if (rows[i].name === name) return rows[i];
+    for (var i = 0; i < state.rows.length; i++) if (state.rows[i].name === name) return state.rows[i];
     return null;
   }
 
-  function setListType(name, action) {
-    return apiGet('./api/manage/' + action + '/' + encodeURIComponent(name)).then(function (res) {
-      return res.json().catch(function () { return null; });
-    }).then(function (meta) {
-      var row = findRow(name);
-      if (row) {
-        if (meta && typeof meta === 'object') row.metadata = meta;
-        else {
-          row.metadata = row.metadata || {};
-          row.metadata.ListType = action === 'white' ? 'White' : 'Block';
-        }
+  function showSkeleton() {
+    var row = '<tr><td colspan="8" class="loading-cell">加载中…</td></tr>';
+    tbody.innerHTML = row;
+    mobileList.innerHTML = '<div class="loading-cell">加载中…</div>';
+    pagination.innerHTML = '';
+  }
+
+  function fetchList(reset) {
+    if (state.loading) return Promise.resolve();
+    state.loading = true;
+    if (reset) {
+      state.rows = []; state.cursor = null; state.page = 1; state.selected.clear();
+      showSkeleton();
+    }
+    var url = './api/manage/list?limit=' + SERVER_LIMIT;
+    if (state.serverSearch) url += '&prefix=' + encodeURIComponent(state.serverSearch);
+    if (!reset && state.cursor) url += '&cursor=' + encodeURIComponent(state.cursor);
+    return apiGet(url).then(function (res) { return res.json(); }).then(function (result) {
+      var incoming = (result && result.keys) || [];
+      state.rows = reset ? incoming : state.rows.concat(incoming);
+      state.cursor = result && result.list_complete ? null : (result && result.cursor) || null;
+      state.loading = false;
+      render();
+    }).catch(function (err) {
+      state.loading = false;
+      if (!/未登录/.test(err.message)) {
+        showToast(err.message || '加载失败');
+        tbody.innerHTML = '<tr><td colspan="8" class="empty-cell">加载失败，请点击刷新重试</td></tr>';
+        mobileList.innerHTML = '<div class="empty-cell">加载失败，请点击刷新重试</div>';
       }
-      render();
     });
   }
 
-  function deleteRow(name) {
-    return apiGet('./api/manage/delete/' + encodeURIComponent(name)).then(function () {
-      rows = rows.filter(function (row) { return row.name !== name; });
-      selected.delete(name);
-      render();
+  function fileIconHtml(name, kind, cls) {
+    var isImg = kind === 'image';
+    if (isImg) {
+      return '<span class="' + cls + '"><img loading="lazy" alt="" src="' + fileUrl(name) + '"></span>';
+    }
+    return '<span class="' + cls + '">' + ICONS[kind === 'video' ? 'video' : 'file'] + '</span>';
+  }
+
+  function attachThumbFallback(img) {
+    img.addEventListener('error', function () {
+      var parent = img.parentNode;
+      if (parent) parent.innerHTML = ICONS.image;
     });
   }
 
-  listEl.addEventListener('click', function (event) {
-    var actionEl = event.target.closest('[data-action]');
-    var rowEl = event.target.closest('.row');
-    if (!actionEl || !rowEl) return;
-    var name = actionEl.getAttribute('data-name') || rowEl.getAttribute('data-name');
-    var action = actionEl.getAttribute('data-action');
+  function statusBadgeHtml(meta) {
+    var type = listTypeOf(meta || {});
+    if (type === 'white') return '<span class="badge soft-green">白名单</span>';
+    if (type === 'block') return '<span class="badge soft-rose">黑名单</span>';
+    return '<span class="badge soft-green">正常</span>';
+  }
+
+  function actionsHtml(name, kind) {
+    return '<button class="soft soft-indigo" type="button" data-action="preview" data-name="' + escapeHtml(name) + '">查看</button>' +
+      '<button class="soft soft-neutral" type="button" data-action="copy" data-name="' + escapeHtml(name) + '">复制</button>' +
+      '<button class="soft soft-green" type="button" data-action="white" data-name="' + escapeHtml(name) + '">白名单</button>' +
+      '<button class="soft soft-amber" type="button" data-action="block" data-name="' + escapeHtml(name) + '">黑名单</button>' +
+      '<button class="soft soft-rose" type="button" data-action="delete" data-name="' + escapeHtml(name) + '">删除</button>';
+  }
+
+  function render() {
+    var filtered = filteredRows();
+    var totalPages = Math.max(1, Math.ceil(filtered.length / state.pageSize));
+    if (state.page > totalPages) state.page = totalPages;
+    if (state.page < 1) state.page = 1;
+    var rows = pageRows();
+    var offset = (state.page - 1) * state.pageSize;
+
+    if (!filtered.length) {
+      var emptyText = (state.serverSearch || state.statusFilter !== 'all') ? '没有找到文件' : '还没有上传记录';
+      tbody.innerHTML = '<tr><td colspan="8" class="empty-cell">' + emptyText + '</td></tr>';
+      mobileList.innerHTML = '<div class="empty-cell">' + emptyText + '</div>';
+    } else {
+      tbody.innerHTML = rows.map(function (row, index) {
+        var name = row.name || '';
+        var meta = row.metadata || {};
+        var kind = kindOf(name);
+        var title = meta.fileName || name;
+        var checked = state.selected.has(name);
+        return '<tr data-name="' + escapeHtml(name) + '">' +
+          '<td class="col-check"><input class="check row-check" type="checkbox" data-name="' + escapeHtml(name) + '"' + (checked ? ' checked' : '') + ' aria-label="选择 ' + escapeHtml(title) + '"></td>' +
+          '<td class="col-index">' + (offset + index + 1) + '</td>' +
+          '<td><div class="file-cell">' + fileIconHtml(name, kind, 'file-ico') +
+            '<div class="file-info"><a class="file-title" data-action="preview" data-name="' + escapeHtml(name) + '" title="' + escapeHtml(title) + '">' + escapeHtml(title) + '</a>' +
+            '<div class="file-sub" title="' + escapeHtml(name) + '">' + escapeHtml(name) + '</div></div></div></td>' +
+          '<td class="nowrap">' + escapeHtml(formatSize(meta.fileSize)) + '</td>' +
+          '<td><span class="badge soft-indigo">' + escapeHtml(extOf(name)) + '</span></td>' +
+          '<td class="muted-text">' + escapeHtml(formatDate(meta.TimeStamp)) + '</td>' +
+          '<td>' + statusBadgeHtml(meta) + '</td>' +
+          '<td class="col-actions"><div class="row-actions">' + actionsHtml(name, kind) + '</div></td>' +
+        '</tr>';
+      }).join('');
+
+      mobileList.innerHTML = '<div class="mobile-select-all"><input class="check" type="checkbox" id="checkAllMobile" aria-label="全选当前页"><span>全选当前页</span></div>' +
+        rows.map(function (row) {
+          var name = row.name || '';
+          var meta = row.metadata || {};
+          var kind = kindOf(name);
+          var title = meta.fileName || name;
+          var checked = state.selected.has(name);
+          return '<div class="mobile-item" data-name="' + escapeHtml(name) + '">' +
+            '<input class="check row-check" type="checkbox" data-name="' + escapeHtml(name) + '"' + (checked ? ' checked' : '') + ' aria-label="选择 ' + escapeHtml(title) + '">' +
+            fileIconHtml(name, kind, 'mobile-ico') +
+            '<div class="mobile-main">' +
+              '<a class="mobile-name" data-action="preview" data-name="' + escapeHtml(name) + '">' + escapeHtml(title) + '</a>' +
+              '<div class="mobile-meta">' +
+                '<span class="badge soft-indigo">' + escapeHtml(extOf(name)) + '</span>' +
+                '<span>' + escapeHtml(formatSize(meta.fileSize)) + '</span>' +
+                statusBadgeHtml(meta) +
+                '<span>' + escapeHtml(formatDate(meta.TimeStamp)) + '</span>' +
+              '</div>' +
+              '<div class="mobile-actions">' + actionsHtml(name, kind) + '</div>' +
+            '</div>' +
+          '</div>';
+        }).join('');
+    }
+
+    // thumbnail fallback
+    tbody.querySelectorAll('.file-ico img').forEach(attachThumbFallback);
+    mobileList.querySelectorAll('.mobile-ico img').forEach(attachThumbFallback);
+
+    // footer + pagination
+    totalText.textContent = '共 ' + filtered.length + ' 个文件' + (state.cursor ? '（已加载）' : '');
+    renderPagination(filtered.length, totalPages);
+
+    // selection UI
+    var visibleNames = rows.map(function (r) { return r.name; });
+    var checkedCount = visibleNames.filter(function (n) { return state.selected.has(n); }).length;
+    var allChecked = visibleNames.length > 0 && checkedCount === visibleNames.length;
+    var someChecked = checkedCount > 0 && !allChecked;
+    [checkAll, document.getElementById('checkAllMobile')].forEach(function (box) {
+      if (!box) return;
+      box.checked = allChecked;
+      box.indeterminate = someChecked;
+    });
+    batchLabel.textContent = state.selected.size ? '批量操作（' + state.selected.size + '）' : '批量操作';
+  }
+
+  function renderPagination(total, totalPages) {
+    if (total <= state.pageSize) { pagination.innerHTML = ''; return; }
+    var page = state.page;
+    var html = '<button class="page-btn" type="button" data-page="prev"' + (page <= 1 ? ' disabled' : '') + '>上一页</button>';
+    var pages = [];
+    if (totalPages <= 7) {
+      for (var i = 1; i <= totalPages; i++) pages.push(i);
+    } else {
+      pages.push(1);
+      if (page > 4) pages.push('...');
+      for (var j = Math.max(2, page - 1); j <= Math.min(totalPages - 1, page + 1); j++) pages.push(j);
+      if (page < totalPages - 3) pages.push('...');
+      pages.push(totalPages);
+    }
+    pages.forEach(function (p) {
+      if (p === '...') html += '<span class="page-dots">…</span>';
+      else html += '<button class="page-btn' + (p === page ? ' active' : '') + '" type="button" data-page="' + p + '">' + p + '</button>';
+    });
+    var hasMore = page >= totalPages && !!state.cursor;
+    html += '<button class="page-btn" type="button" data-page="next"' + ((page >= totalPages && !state.cursor) ? ' disabled' : '') + '>' + (hasMore ? '加载更多' : '下一页') + '</button>';
+    pagination.innerHTML = html;
+  }
+
+  pagination.addEventListener('click', function (e) {
+    var btn = e.target.closest('button[data-page]');
+    if (!btn || btn.disabled) return;
+    var target = btn.getAttribute('data-page');
+    var totalPages = Math.max(1, Math.ceil(filteredRows().length / state.pageSize));
+    if (target === 'prev') {
+      state.page = Math.max(1, state.page - 1);
+      render();
+    } else if (target === 'next') {
+      if (state.page >= totalPages && state.cursor) {
+        if (state.loading) return;
+        btn.disabled = true;
+        btn.textContent = '加载中…';
+        var oldLength = state.rows.length;
+        fetchList(false).then(function () {
+          if (state.rows.length > oldLength) state.page += 1;
+          render();
+        });
+        return;
+      }
+      state.page = Math.min(totalPages, state.page + 1);
+      render();
+    } else {
+      state.page = parseInt(target, 10) || 1;
+      render();
+    }
+  });
+
+  // ---------- Checkbox selection ----------
+  function toggleSelectAll(checked) {
+    pageRows().forEach(function (row) {
+      if (checked) state.selected.add(row.name); else state.selected.delete(row.name);
+    });
+    render();
+  }
+  [checkAll, tbody, mobileList].forEach(function (root) {
+    root.addEventListener('change', function (e) {
+      if (e.target.id === 'checkAll' || e.target.id === 'checkAllMobile') {
+        toggleSelectAll(e.target.checked);
+        return;
+      }
+      var check = e.target.closest('.row-check');
+      if (!check) return;
+      var name = check.getAttribute('data-name');
+      if (check.checked) state.selected.add(name); else state.selected.delete(name);
+      render();
+    });
+  });
+
+  // ---------- Row actions ----------
+  function handleAction(action, name) {
     var row = findRow(name);
     if (!row) return;
-
     if (action === 'preview') {
       openPreview(name);
     } else if (action === 'copy') {
@@ -842,140 +954,162 @@ a { color: inherit; }
     } else if (action === 'white' || action === 'block') {
       var isWhite = action === 'white';
       askConfirm({
-        title: isWhite ? '加入白名单？' : '加入黑名单？',
-        message: (isWhite ? '加入白名单后该文件将不受拦截限制：' : '加入黑名单后访问该文件会被拦截：') + name,
+        title: isWhite ? '加入白名单' : '加入黑名单',
+        message: (isWhite ? '确定将文件加入白名单吗？' : '确定将文件加入黑名单吗？') + '\n' + name,
         confirmText: isWhite ? '加入白名单' : '加入黑名单',
         danger: !isWhite
       }).then(function (ok) {
         if (!ok) return;
-        setListType(name, action).then(function () {
+        apiGet('./api/manage/' + action + '/' + encodeURIComponent(name)).then(function (res) {
+          return res.json().catch(function () { return null; });
+        }).then(function (meta) {
+          if (meta && typeof meta === 'object') row.metadata = meta;
+          else { row.metadata = row.metadata || {}; row.metadata.ListType = isWhite ? 'White' : 'Block'; }
+          render();
           showToast(isWhite ? '已加入白名单' : '已加入黑名单');
-        }).catch(function (error) {
-          if (!/未登录/.test(error.message)) showToast(error.message || '操作失败');
+        }).catch(function (err) {
+          if (!/未登录/.test(err.message)) showToast(err.message || '操作失败');
         });
       });
     } else if (action === 'delete') {
       askConfirm({
-        title: '删除这条记录？',
-        message: '仅从后台列表移除，不会删除 Telegram 中的源文件；如需禁止访问请加入黑名单。\n' + name,
-        confirmText: '删除记录',
+        title: '删除文件记录',
+        message: '确定删除这条文件记录吗？删除后原链接将无法再显示图片，只会打开失效提示页（Telegram 源文件不会删除）。\n' + name,
+        confirmText: '删除',
         danger: true
       }).then(function (ok) {
         if (!ok) return;
-        deleteRow(name).then(function () {
-          showToast('记录已删除');
-        }).catch(function (error) {
-          if (!/未登录/.test(error.message)) showToast(error.message || '删除失败');
+        apiGet('./api/manage/delete/' + encodeURIComponent(name)).then(function () {
+          state.rows = state.rows.filter(function (r) { return r.name !== name; });
+          state.selected.delete(name);
+          render();
+          showToast('删除成功');
+        }).catch(function (err) {
+          if (!/未登录/.test(err.message)) showToast(err.message || '删除失败');
         });
       });
     }
-  });
+  }
 
-  listEl.addEventListener('change', function (event) {
-    var checkbox = event.target.closest('input.check');
-    if (!checkbox) return;
-    var rowEl = checkbox.closest('.row');
-    var name = rowEl && rowEl.getAttribute('data-name');
-    if (!name) return;
-    if (checkbox.checked) selected.add(name); else selected.delete(name);
-    rowEl.classList.toggle('selected', checkbox.checked);
-    updateBulkBar();
-  });
-
-  // ---------- selection / bulk ----------
-  selectAllBtn.addEventListener('click', function () {
-    var visible = filteredRows();
-    var allSelected = visible.length > 0 && visible.every(function (row) { return selected.has(row.name); });
-    if (allSelected) {
-      visible.forEach(function (row) { selected.delete(row.name); });
-    } else {
-      visible.forEach(function (row) { selected.add(row.name); });
+  function onListClick(e) {
+    var el = e.target.closest('[data-action]');
+    if (!el) return;
+    var name = el.getAttribute('data-name');
+    if (!name) {
+      var rowEl = e.target.closest('[data-name]');
+      if (rowEl) name = rowEl.getAttribute('data-name');
     }
-    render();
+    if (!name) return;
+    handleAction(el.getAttribute('data-action'), name);
+  }
+  tbody.addEventListener('click', onListClick);
+  mobileList.addEventListener('click', onListClick);
+
+  // ---------- Batch dropdown ----------
+  function closeBatchMenu() { batchDropdown.classList.remove('open'); }
+  batchBtn.addEventListener('click', function (e) {
+    e.stopPropagation();
+    batchDropdown.classList.toggle('open');
   });
-
-  document.getElementById('clearSelection').addEventListener('click', function () {
-    selected.clear();
-    render();
+  document.addEventListener('click', function (e) {
+    if (!batchDropdown.contains(e.target)) closeBatchMenu();
   });
-
-  bulkBar.addEventListener('click', function (event) {
-    var button = event.target.closest('[data-bulk]');
-    if (!button) return;
-    var action = button.getAttribute('data-bulk');
-    var names = Array.from(selected);
-    if (!names.length) return;
-
+  document.getElementById('batchMenu').addEventListener('click', function (e) {
+    var btn = e.target.closest('[data-bulk]');
+    if (!btn) return;
+    var action = btn.getAttribute('data-bulk');
+    closeBatchMenu();
+    var names = Array.from(state.selected);
+    if (!names.length) { showToast('请先选择文件'); return; }
     if (action === 'delete') {
       askConfirm({
-        title: '删除选中的 ' + names.length + ' 条记录？',
-        message: '仅从后台列表移除，不会删除 Telegram 中的源文件。',
-        confirmText: '删除记录',
+        title: '批量删除',
+        message: '确定删除已选中的 ' + names.length + ' 个文件记录吗？删除后原链接将显示失效提示页（Telegram 源文件不会删除）。',
+        confirmText: '删除',
         danger: true
       }).then(function (ok) {
         if (!ok) return;
-        Promise.all(names.map(function (name) {
-          return apiGet('./api/manage/delete/' + encodeURIComponent(name));
-        })).then(function () {
-          rows = rows.filter(function (row) { return names.indexOf(row.name) < 0; });
-          names.forEach(function (name) { selected.delete(name); });
+        Promise.all(names.map(function (n) { return apiGet('./api/manage/delete/' + encodeURIComponent(n)); })).then(function () {
+          state.rows = state.rows.filter(function (r) { return names.indexOf(r.name) < 0; });
+          names.forEach(function (n) { state.selected.delete(n); });
           render();
-          showToast('已删除 ' + names.length + ' 条记录');
-        }).catch(function (error) {
-          if (!/未登录/.test(error.message)) showToast(error.message || '批量删除失败');
+          showToast('批量删除成功');
+        }).catch(function (err) {
+          if (!/未登录/.test(err.message)) showToast(err.message || '批量删除失败');
         });
       });
       return;
     }
-
     var isWhite = action === 'white';
     askConfirm({
-      title: (isWhite ? '批量加入白名单？' : '批量加入黑名单？'),
-      message: '将选中的 ' + names.length + ' 条记录' + (isWhite ? '加入白名单' : '加入黑名单') + '。',
-      confirmText: isWhite ? '加入白名单' : '加入黑名单',
+      title: isWhite ? '批量加入白名单' : '批量加入黑名单',
+      message: '确定将选中的 ' + names.length + ' 个文件' + (isWhite ? '加入白名单' : '加入黑名单') + '吗？',
+      confirmText: '确定',
       danger: !isWhite
     }).then(function (ok) {
       if (!ok) return;
-      Promise.all(names.map(function (name) { return setListType(name, action); })).then(function () {
+      Promise.all(names.map(function (n) {
+        return apiGet('./api/manage/' + action + '/' + encodeURIComponent(n)).then(function (res) {
+          return res.json().catch(function () { return null; });
+        }).then(function (meta) {
+          var row = findRow(n);
+          if (row) {
+            if (meta && typeof meta === 'object') row.metadata = meta;
+            else { row.metadata = row.metadata || {}; row.metadata.ListType = isWhite ? 'White' : 'Block'; }
+          }
+        });
+      })).then(function () {
         render();
-        showToast('已处理 ' + names.length + ' 条记录');
-      }).catch(function (error) {
-        if (!/未登录/.test(error.message)) showToast(error.message || '批量操作失败');
+        showToast(isWhite ? '已加入白名单' : '已加入黑名单');
+      }).catch(function (err) {
+        if (!/未登录/.test(err.message)) showToast(err.message || '操作失败');
       });
     });
   });
 
-  // ---------- filters / search / refresh ----------
-  filtersEl.addEventListener('click', function (event) {
-    var button = event.target.closest('button[data-filter]');
-    if (!button) return;
-    filter = button.getAttribute('data-filter');
-    filtersEl.querySelectorAll('button').forEach(function (other) {
-      other.classList.toggle('active', other === button);
-    });
+  // ---------- Filter form / reset / refresh / page size ----------
+  document.getElementById('filterForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    state.serverSearch = searchInput.value.trim();
+    state.statusFilter = statusSelect.value || 'all';
+    fetchList(true);
+  });
+  document.getElementById('resetBtn').addEventListener('click', function () {
+    searchInput.value = '';
+    statusSelect.value = 'all';
+    state.serverSearch = '';
+    state.statusFilter = 'all';
+    fetchList(true);
+  });
+  document.getElementById('refreshBtn').addEventListener('click', function () {
+    fetchList(true);
+  });
+  pageSizeSelect.addEventListener('change', function () {
+    state.pageSize = parseInt(pageSizeSelect.value, 10) || 20;
+    state.page = 1;
     render();
   });
 
-  searchInput.addEventListener('input', function () {
-    search = searchInput.value;
-    clearTimeout(searchTimer);
-    searchTimer = setTimeout(function () { loadList(true); }, 320);
-  });
-
-  document.getElementById('refreshBtn').addEventListener('click', function () {
-    loadList(true);
-    showToast('已刷新');
-  });
-
-  loadMoreBtn.addEventListener('click', function () { loadList(false); });
-
+  // ---------- Logout ----------
   logoutBtn.addEventListener('click', function () {
-    window.location.href = './api/manage/logout';
+    askConfirm({
+      title: '退出登录',
+      message: '是否确定退出登录？',
+      confirmText: '退出',
+      danger: true
+    }).then(function (ok) {
+      if (ok) window.location.href = './api/manage/logout';
+    });
   });
 
-  // ---------- init ----------
+  // ---------- Init ----------
   function init() {
-    renderSkeleton();
+    showSkeleton();
+    fetch('/api/config', { credentials: 'include' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (cfg) {
+      if (cfg && cfg.siteName) document.getElementById('brandTitle').textContent = cfg.siteName + '管理中心';
+      if (cfg && cfg.siteTitle) document.title = '文件管理 - ' + cfg.siteName + '管理中心';
+    }).catch(function () {});
+
     fetch('./api/manage/check', { credentials: 'include', redirect: 'follow' })
       .then(function (res) { return res.text(); })
       .then(function (text) {
@@ -987,14 +1121,11 @@ a { color: inherit; }
           loginRedirect();
           return;
         }
-        loadList(true);
+        fetchList(true);
       })
       .catch(function () {
-        loading = false;
-        emptyTitle.textContent = '加载失败';
-        emptyDesc.textContent = '请检查网络连接后重试';
-        emptyEl.hidden = false;
-        listEl.innerHTML = '';
+        tbody.innerHTML = '<tr><td colspan="8" class="empty-cell">加载失败，请检查网络连接</td></tr>';
+        mobileList.innerHTML = '<div class="empty-cell">加载失败，请检查网络连接</div>';
       });
   }
   init();
